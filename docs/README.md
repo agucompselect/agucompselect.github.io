@@ -41,6 +41,19 @@ Ardından `http://localhost:8000` adresine git. (Repo kökünde sunucu açtıysa
 
 Kod değişikliği veya veri güncellemesi için `git push` yeterli; otomatik dağıtım olur. (İlk yayın 1–2 dakika sürebilir.)
 
+## Filtreler
+
+**Katman B (bölüm asgari şartları)** otomatik gelir; **Katman A** şunlardır:
+
+- Bütçe: iki slider + hazır aralık çipleri.
+- Marka, **işlemci ailesi** (çoklu seçim), **işlemci modeli** (62 seçenek, aranabilir; örn. `i5-13420`, `Ultra 7 255`, `7735`), **GPU modeli** (71 seçenek, aranabilir; watt bilgisi varsa yanında yazılır).
+- Ekran kartı tipi (dahili/harici), panel.
+- Slider'lar: RAM, SSD, GPU belleği, **GPU gücü (W)**, batarya, ağırlık (5 kg = sınır yok), ekran boyutu.
+
+İşlemci modeli eşleşmesi `cpu.series` alanı üzerinden yapılır; GPU modeli eşleşmesi `gpu.model` (watt suffix dahil) üzerindendir. Çoklu seçimlerde "solda listede bulunanlardan en az biri" kuralı uygulanır.
+
+> Veride ağırlığı 1000 kg gibi yazılmış 7 hatalı kayıt var; ağırlık slider'ı 5 kg'da "Farketmez" sayılır ve bu kayıtlar listede kalır.
+
 ## Bölüm ve program listesini girme
 
 `departments.js` içindeki her bölüm şu alanlardan oluşur:

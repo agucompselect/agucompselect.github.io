@@ -97,101 +97,38 @@
             <p class="sub-label">Marka</p>
             <div class="check-list" id="brand-filters"></div>
 
-            <div class="field-grid">
-              <div>
-                <label for="ram-min">RAM (en az)</label>
-                <select id="ram-min">
-                  <option value="0">Farketmez</option>
-                  <option value="16">16 GB</option>
-                  <option value="24">24 GB</option>
-                  <option value="32">32 GB</option>
-                  <option value="48">48 GB</option>
-                  <option value="64">64 GB</option>
-                  <option value="96">96 GB</option>
-                </select>
-              </div>
-              <div>
-                <label for="storage-min">SSD (en az)</label>
-                <select id="storage-min">
-                  <option value="0">Farketmez</option>
-                  <option value="256">256 GB</option>
-                  <option value="512">512 GB</option>
-                  <option value="1024">1 TB</option>
-                  <option value="2048">2 TB</option>
-                </select>
-              </div>
-              <div>
-                <label for="cpu-family">İşlemci ailesi</label>
-                <select id="cpu-family">
-                  <option value="">Farketmez</option>
-                  <option value="Intel Core Ultra">Intel Core Ultra</option>
-                  <option value="Intel Core">Intel Core (100 serisi)</option>
-                  <option value="Intel Core i">Intel Core i (13./14. nesil)</option>
-                  <option value="AMD Ryzen">AMD Ryzen (5000-8000)</option>
-                  <option value="Ryzen AI">Ryzen AI</option>
-                  <option value="Apple Silicon">Apple Silicon</option>
-                </select>
-              </div>
-              <div>
-                <label for="gpu-type">Ekran kartı</label>
-                <select id="gpu-type">
-                  <option value="any">Farketmez</option>
-                  <option value="integrated">Dahili (yeterli)</option>
-                  <option value="dedicated">Harici GPU</option>
-                </select>
-              </div>
-              <div>
-                <label for="vram-min">GPU belleği (en az)</label>
-                <select id="vram-min">
-                  <option value="0">Farketmez</option>
-                  <option value="4">4 GB</option>
-                  <option value="6">6 GB</option>
-                  <option value="8">8 GB</option>
-                  <option value="12">12 GB</option>
-                  <option value="16">16 GB</option>
-                </select>
-              </div>
-              <div>
-                <label for="panel-filter">Ekran paneli</label>
-                <select id="panel-filter">
-                  <option value="any">Farketmez</option>
-                  <option value="IPS">IPS</option>
-                  <option value="OLED">OLED</option>
-                  <option value="MiniLED">MiniLED</option>
-                </select>
-              </div>
-              <div>
-                <label for="battery-min">Batarya (en az)</label>
-                <select id="battery-min">
-                  <option value="0">Farketmez</option>
-                  <option value="45">45 Wh</option>
-                  <option value="60">60 Wh</option>
-                  <option value="80">80 Wh</option>
-                </select>
-              </div>
-              <div>
-                <label for="weight-max">Ağırlık (en fazla)</label>
-                <select id="weight-max">
-                  <option value="">Farketmez</option>
-                  <option value="1.3">1,3 kg</option>
-                  <option value="1.6">1,6 kg</option>
-                  <option value="1.8">1,8 kg</option>
-                  <option value="2">2,0 kg</option>
-                  <option value="2.5">2,5 kg</option>
-                </select>
-              </div>
-              <div>
-                <label for="screen-min">Ekran (en az)</label>
-                <select id="screen-min">
-                  <option value="">Farketmez</option>
-                  <option value="13">13"</option>
-                  <option value="14">14"</option>
-                  <option value="15">15"</option>
-                  <option value="16">16"</option>
-                  <option value="17">17"</option>
-                </select>
-              </div>
-            </div>
+            <p class="sub-label">İşlemci ailesi <small>(çoklu seçim)</small></p>
+            <div class="chip-list" id="cpu-family-list"></div>
+
+            <details class="filter-details">
+              <summary>İşlemci modeli <span class="summary-count" id="cpu-model-count"></span></summary>
+              <input type="search" id="cpu-model-search" class="mini-search" placeholder="Ara: 13420, Ultra 7, 7735…" aria-label="İşlemci modeli ara">
+              <div class="check-list scroll-list" id="cpu-model-list"></div>
+            </details>
+
+            <p class="sub-label">Ekran kartı tipi</p>
+            <select id="gpu-type">
+              <option value="any">Farketmez</option>
+              <option value="integrated">Dahili (yeterli)</option>
+              <option value="dedicated">Harici GPU</option>
+            </select>
+
+            <details class="filter-details">
+              <summary>GPU modeli <span class="summary-count" id="gpu-model-count"></span></summary>
+              <input type="search" id="gpu-model-search" class="mini-search" placeholder="Ara: RTX 5060, Arc, 680M…" aria-label="GPU modeli ara">
+              <div class="check-list scroll-list" id="gpu-model-list"></div>
+            </details>
+
+            <p class="sub-label">Ekran paneli</p>
+            <select id="panel-filter">
+              <option value="any">Farketmez</option>
+              <option value="IPS">IPS</option>
+              <option value="OLED">OLED</option>
+              <option value="MiniLED">MiniLED</option>
+            </select>
+
+            <p class="sub-label">Sayısal aralıklar</p>
+            <div id="slider-filters"></div>
           </section>
         </div>
 

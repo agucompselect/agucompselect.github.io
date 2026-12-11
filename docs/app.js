@@ -102,15 +102,19 @@
     priceMin: 20000,
     priceMax: 650000,
     brands: new Set(),
+    cpuFamilies: new Set(),
+    cpuModels: new Set(),
+    gpuModels: new Set(),
     ram: 0,
     storage: 0,
-    cpuFamily: "",
     gpu: "any",
+    gpuWatt: 0,
     vram: 0,
     panel: "any",
     battery: 0,
-    weight: "",
-    screen: "",
+    weight: 5,          // 5 kg = sınır yok (veride 1000 kg gibi hatalı kayıtlar var)
+    screen: 0,
+    sliders: {},
     showNear: true,
     sort: "score"
   };
@@ -233,14 +237,17 @@
     if (state.brands.size && !state.brands.has(l.brand)) return { ok: false, near: false, reasons: reasons };
     if (state.ram && num(l.ram_gb) < state.ram) return { ok: false, near: false, reasons: reasons };
     if (state.storage && num(l.storage_gb) < state.storage) return { ok: false, near: false, reasons: reasons };
-    if (state.cpuFamily && (l.cpu && l.cpu.family) !== state.cpuFamily) return { ok: false, near: false, reasons: reasons };
+    if (state.cpuFamilies.size && !state.cpuFamilies.has((l.cpu && l.cpu.family) || "")) return { ok: false, near: false, reasons: reasons };
+    if (state.cpuModels.size && !state.cpuModels.has((l.cpu && l.cpu.series) || "")) return { ok: false, near: false, reasons: reasons };
     const gtype = (l.gpu && l.gpu.type) || "";
     if (state.gpu === "dedicated" && gtype !== "harici") return { ok: false, near: false, reasons: reasons };
     if (state.gpu === "integrated" && gtype !== "dahili") return { ok: false, near: false, reasons: reasons };
+    if (state.gpuModels.size && !state.gpuModels.has((l.gpu && l.gpu.model) || "")) return { ok: false, near: false, reasons: reasons };
+    if (state.gpuWatt && num(l.gpu && l.gpu.tdp_w) < state.gpuWatt) return { ok: false, near: false, reasons: reasons };
     if (state.vram && num(l.gpu && l.gpu.vram_gb) < state.vram) return { ok: false, near: false, reasons: reasons };
     if (state.panel !== "any" && l.panel !== state.panel) return { ok: false, near: false, reasons: reasons };
     if (state.battery && num(l.battery_wh) < state.battery) return { ok: false, near: false, reasons: reasons };
-    if (state.weight && l.weight_kg != null && num(l.weight_kg) > state.weight) return { ok: false, near: false, reasons: reasons };
+    if (state.weight && state.weight < 5 && l.weight_kg != null && num(l.weight_kg) > state.weight) return { ok: false, near: false, reasons: reasons };
     if (state.screen && num(l.screen_in) < state.screen) return { ok: false, near: false, reasons: reasons };
 
     const ok = reasons.length === 0;
@@ -343,6 +350,107 @@
       label.appendChild(box);
       label.appendChild(el("span", null, brand + " (" + counts[brand] + ")"));
       dom.brandFilters.appendChild(label);
+    });
+  }
+
+  function buildCpuFamilyChips() {
+    const counts = {};
+    state.catalog.forEach(function (l) {
+      const f = (l.cpu && l.cpu.family) || "Diğer";
+      counts[f] = (counts[f] || 0) + 1;
+    });
+    Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a] || a.localeCompare(b, "tr"); }).forEach(function (family) {
+      const b = el("button", "chip", family + " (" + counts[family] + ")");
+      b.type = "button";
+      b.dataset.value = family;
+      b.setAttribute("aria-pressed", "false");
+      dom.cpuFamilyList.appendChild(b);
+    });
+  }
+
+  function buildCheckOptions(container, options, searchInput, countEl) {
+    options.forEach(function (o) {
+      const label = el("label", "check-item");
+      label.dataset.search = o.label.toLocaleLowerCase("tr");
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.value = o.value;
+      label.appendChild(box);
+      label.appendChild(el("span", null, o.label));
+      container.appendChild(label);
+    });
+    if (countEl) countEl.textContent = options.length + " seçenek";
+    if (searchInput) {
+      searchInput.addEventListener("input", function () {
+        const q = searchInput.value.trim().toLocaleLowerCase("tr");
+        Array.from(container.children).forEach(function (label) {
+          label.hidden = Boolean(q) && !label.dataset.search.includes(q);
+        });
+      });
+    }
+  }
+
+  function buildModelLists() {
+    const cpuMap = new Map();
+    const gpuMap = new Map();
+    state.catalog.forEach(function (l) {
+      const cpu = l.cpu || {};
+      if (cpu.series) {
+        const label = cpu.gen_label ? cpu.series + " · " + cpu.gen_label : cpu.series;
+        cpuMap.set(cpu.series, label);
+      }
+      const gpu = l.gpu || {};
+      if (gpu.model) gpuMap.set(gpu.model, gpu.model + (gpu.tdp_w ? " · " + gpu.tdp_w + " W" : ""));
+    });
+    const cpuOptions = Array.from(cpuMap).sort(function (a, b) { return a[0].localeCompare(b[0], "tr"); })
+      .map(function (x) { return { value: x[0], label: x[1] }; });
+    const gpuOptions = Array.from(gpuMap).sort(function (a, b) { return a[0].localeCompare(b[0], "tr"); })
+      .map(function (x) { return { value: x[0], label: x[1] }; });
+    buildCheckOptions(dom.cpuModelList, cpuOptions, dom.cpuModelSearch, dom.cpuModelCount);
+    buildCheckOptions(dom.gpuModelList, gpuOptions, dom.gpuModelSearch, dom.gpuModelCount);
+  }
+
+  const SLIDER_CONFIGS = [
+    { key: "ram", label: "RAM (en az)", min: 0, max: 96, step: 4,
+      fmt: function (v) { return v ? v + " GB" : "Farketmez"; } },
+    { key: "storage", label: "SSD (en az)", min: 0, max: 8192, step: 256,
+      fmt: function (v) { return v >= 1024 ? nf1.format(v / 1024) + " TB" : (v ? v + " GB" : "Farketmez"); } },
+    { key: "vram", label: "GPU belleği (en az)", min: 0, max: 24, step: 2,
+      fmt: function (v) { return v ? v + " GB" : "Farketmez"; } },
+    { key: "gpuWatt", label: "GPU gücü (en az)", min: 0, max: 180, step: 5,
+      fmt: function (v) { return v ? v + " W" : "Farketmez"; } },
+    { key: "battery", label: "Batarya (en az)", min: 0, max: 100, step: 5,
+      fmt: function (v) { return v ? v + " Wh" : "Farketmez"; } },
+    { key: "weight", label: "Ağırlık (en fazla)", min: 1, max: 5, step: 0.1,
+      fmt: function (v) { return v >= 5 ? "Farketmez" : "≤ " + nf1.format(v) + " kg"; } },
+    { key: "screen", label: "Ekran (en az)", min: 0, max: 18, step: 0.5,
+      fmt: function (v) { return v ? nf1.format(v) + '"' : "Farketmez"; } }
+  ];
+
+  function buildSliders() {
+    SLIDER_CONFIGS.forEach(function (cfg) {
+      const wrap = el("div", "slider-field");
+      const head = el("div", "slider-head");
+      head.appendChild(el("label", null, cfg.label));
+      const value = el("span", "slider-value", cfg.fmt(state[cfg.key]));
+      head.appendChild(value);
+      wrap.appendChild(head);
+      const input = document.createElement("input");
+      input.type = "range";
+      input.min = String(cfg.min);
+      input.max = String(cfg.max);
+      input.step = String(cfg.step);
+      input.value = String(state[cfg.key]);
+      input.setAttribute("aria-label", cfg.label);
+      input.addEventListener("input", function () {
+        state[cfg.key] = Number(input.value);
+        value.textContent = cfg.fmt(state[cfg.key]);
+        render();
+      });
+      wrap.appendChild(input);
+      dom.sliderFilters.appendChild(wrap);
+      state.sliders[cfg.key] = input;
+      dom.sliderValues[cfg.key] = value;
     });
   }
 
@@ -449,7 +557,8 @@
     grid.appendChild(spec("RAM", num(l.ram_gb) + " GB" + (l.ram_type ? " " + l.ram_type : "")));
     grid.appendChild(spec("SSD", gbText(l.storage_gb)));
     const gpu = (l.gpu && l.gpu.model) || l.igpu || "—";
-    grid.appendChild(spec("GPU", gpu, gpu));
+    const gpuText = gpu + (l.gpu && l.gpu.tdp_w ? " · " + l.gpu.tdp_w + " W" : "");
+    grid.appendChild(spec("GPU", gpuText, gpuText));
     grid.appendChild(spec("Ekran", (num(l.screen_in) ? nf1.format(l.screen_in) + '"' : "—") + (l.panel ? " " + l.panel : "")));
     grid.appendChild(spec("Pil/Ağırlık", num(l.battery_wh) + " Wh · " + (l.weight_kg != null ? nf1.format(l.weight_kg) + " kg" : "—")));
     specs.appendChild(grid);
@@ -528,9 +637,11 @@
   function updateActiveCount() {
     let n = 0;
     if (priceBoundsReady && (state.priceMin !== state.priceLo || state.priceMax !== state.priceHi)) n++;
-    if (state.brands.size) n++;
-    [state.ram, state.storage, state.vram, state.battery].forEach(function (v) { if (v) n++; });
-    [state.cpuFamily, state.gpu !== "any" ? state.gpu : "", state.panel !== "any" ? state.panel : "", state.weight, state.screen].forEach(function (v) { if (v) n++; });
+    [state.brands, state.cpuFamilies, state.cpuModels, state.gpuModels].forEach(function (s) { if (s.size) n++; });
+    ["ram", "storage", "vram", "gpuWatt", "battery", "screen"].forEach(function (k) { if (state[k]) n++; });
+    if (state.weight < 5) n++;
+    if (state.gpu !== "any") n++;
+    if (state.panel !== "any") n++;
     dom.activeCount.textContent = String(n);
   }
 
@@ -565,16 +676,24 @@
       render();
     });
 
-    const selects = [
-      [dom.ram, "ram", "number"], [dom.storage, "storage", "number"], [dom.cpuFamily, "cpuFamily", "text"],
-      [dom.gpu, "gpu", "text"], [dom.vram, "vram", "number"], [dom.panel, "panel", "text"],
-      [dom.battery, "battery", "number"], [dom.weight, "weight", "text"], [dom.screen, "screen", "number"],
-      [dom.sort, "sort", "text"]
-    ];
-    selects.forEach(function (item) {
-      item[0].addEventListener("change", function () {
-        const v = item[2] === "number" ? (item[0].value === "" ? 0 : Number(item[0].value)) : item[0].value;
-        state[item[1]] = v;
+    [[dom.gpu, "gpu"], [dom.panel, "panel"], [dom.sort, "sort"]].forEach(function (item) {
+      item[0].addEventListener("change", function () { state[item[1]] = item[0].value; render(); });
+    });
+
+    dom.cpuFamilyList.addEventListener("click", function (ev) {
+      const btn = ev.target.closest("button.chip");
+      if (!btn) return;
+      const value = btn.dataset.value;
+      if (state.cpuFamilies.has(value)) state.cpuFamilies.delete(value); else state.cpuFamilies.add(value);
+      btn.setAttribute("aria-pressed", String(state.cpuFamilies.has(value)));
+      render();
+    });
+
+    [[dom.cpuModelList, state.cpuModels], [dom.gpuModelList, state.gpuModels]].forEach(function (pair) {
+      pair[0].addEventListener("change", function (ev) {
+        const box = ev.target;
+        if (box.type !== "checkbox") return;
+        if (box.checked) pair[1].add(box.value); else pair[1].delete(box.value);
         render();
       });
     });
@@ -591,19 +710,31 @@
     function reset() {
       state.programs.clear();
       state.brands.clear();
+      state.cpuFamilies.clear();
+      state.cpuModels.clear();
+      state.gpuModels.clear();
       state.priceMin = state.priceLo;
       state.priceMax = state.priceHi;
-      state.ram = state.storage = state.vram = state.battery = 0;
-      state.cpuFamily = ""; state.gpu = "any"; state.panel = "any";
-      state.weight = ""; state.screen = ""; state.sort = "score"; state.showNear = true;
+      state.gpu = "any"; state.panel = "any"; state.sort = "score"; state.showNear = true;
+      SLIDER_CONFIGS.forEach(function (cfg) {
+        const def = cfg.key === "weight" ? 5 : 0;
+        state[cfg.key] = def;
+        state.sliders[cfg.key].value = String(def);
+        dom.sliderValues[cfg.key].textContent = cfg.fmt(def);
+      });
       dom.priceMin.value = String(state.priceLo);
       dom.priceMax.value = String(state.priceHi);
-      dom.ram.value = "0"; dom.storage.value = "0"; dom.cpuFamily.value = "";
-      dom.gpu.value = "any"; dom.vram.value = "0"; dom.panel.value = "any";
-      dom.battery.value = "0"; dom.weight.value = ""; dom.screen.value = "";
+      dom.gpu.value = "any"; dom.panel.value = "any";
       dom.sort.value = "score"; dom.showNear.checked = true;
+      dom.cpuModelSearch.value = ""; dom.gpuModelSearch.value = "";
+      [dom.cpuModelList, dom.gpuModelList].forEach(function (list) {
+        Array.from(list.children).forEach(function (label) { label.hidden = false; });
+      });
       Array.from(dom.programList.querySelectorAll("button.chip")).forEach(function (b) { b.setAttribute("aria-pressed", "false"); });
-      Array.from(dom.brandFilters.querySelectorAll("input")).forEach(function (b) { b.checked = false; });
+      Array.from(dom.cpuFamilyList.children).forEach(function (b) { b.setAttribute("aria-pressed", "false"); });
+      [dom.cpuModelList, dom.gpuModelList, dom.brandFilters].forEach(function (list) {
+        Array.from(list.querySelectorAll("input")).forEach(function (b) { b.checked = false; });
+      });
       markPreset(null);
       render();
       toast("Filtreler sıfırlandı (bölüm seçimin kaldı).");
@@ -648,15 +779,17 @@
     dom.priceMinLabel = $("#price-min-label");
     dom.priceMaxLabel = $("#price-max-label");
     dom.brandFilters = $("#brand-filters");
-    dom.ram = $("#ram-min");
-    dom.storage = $("#storage-min");
-    dom.cpuFamily = $("#cpu-family");
+    dom.cpuFamilyList = $("#cpu-family-list");
+    dom.cpuModelList = $("#cpu-model-list");
+    dom.cpuModelSearch = $("#cpu-model-search");
+    dom.cpuModelCount = $("#cpu-model-count");
+    dom.gpuModelList = $("#gpu-model-list");
+    dom.gpuModelSearch = $("#gpu-model-search");
+    dom.gpuModelCount = $("#gpu-model-count");
+    dom.sliderFilters = $("#slider-filters");
+    dom.sliderValues = {};
     dom.gpu = $("#gpu-type");
-    dom.vram = $("#vram-min");
     dom.panel = $("#panel-filter");
-    dom.battery = $("#battery-min");
-    dom.weight = $("#weight-max");
-    dom.screen = $("#screen-min");
     dom.sort = $("#sort");
     dom.showNear = $("#show-near");
     dom.cards = $("#sonuc-listesi");
@@ -697,6 +830,9 @@
     setupPriceBounds();
     buildDepartments();
     buildBrands();
+    buildCpuFamilyChips();
+    buildModelLists();
+    buildSliders();
     bind();
     analytics.init();
     analytics.pageView();
