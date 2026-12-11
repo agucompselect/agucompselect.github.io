@@ -95,6 +95,7 @@
   const state = {
     catalog: [],
     images: {},
+    compare: [],
     deptId: "",
     programs: new Set(),
     priceLo: 20000,
@@ -260,7 +261,8 @@
     const prices = state.catalog.map(function (l) { return num(l.price_try, NaN); }).filter(Number.isFinite);
     if (!prices.length) return;
     state.priceLo = Math.floor(Math.min.apply(null, prices) / 5000) * 5000;
-    state.priceHi = Math.ceil(Math.max.apply(null, prices) / 10000) * 10000;
+    // Öğrenci bütçesi: slider üst sınırı 300.000 TL ile sınırlı.
+    state.priceHi = 300000;
     state.priceMin = state.priceLo;
     state.priceMax = state.priceHi;
     [dom.priceMin, dom.priceMax].forEach(function (input) {
@@ -280,8 +282,13 @@
   }
 
   function updatePriceLabels() {
-    dom.priceMinLabel.textContent = state.priceMin ? nf.format(state.priceMin) + " TL" : "—";
-    dom.priceMaxLabel.textContent = state.priceMax >= state.priceHi ? "limitsiz (" + nf.format(state.priceMax) + " TL)" : nf.format(state.priceMax) + " TL";
+    dom.priceMinLabel.textContent = nf.format(state.priceMin) + " TL";
+    dom.priceMaxLabel.textContent = nf.format(state.priceMax) + " TL";
+    const span = Math.max(state.priceHi - state.priceLo, 1);
+    const lo = clamp((state.priceMin - state.priceLo) / span * 100, 0, 100);
+    const hi = clamp((state.priceMax - state.priceLo) / span * 100, 0, 100);
+    dom.rangeFill.style.left = lo + "%";
+    dom.rangeFill.style.width = Math.max(hi - lo, 0) + "%";
   }
 
   function buildPricePresets() {
@@ -290,6 +297,7 @@
       [40000, 70000, "40–70 bin"],
       [70000, 100000, "70–100 bin"],
       [100000, 150000, "100–150 bin"],
+      [150000, 300000, "150–300 bin"],
       [state.priceLo, state.priceHi, "Tümü"]
     ];
     ranges.forEach(function (r) {
@@ -526,6 +534,84 @@
     return wrap;
   }
 
+  function detailValue(v) {
+    return (v === null || v === undefined || v === "") ? "—" : String(v);
+  }
+
+  function detailRow(label, value) {
+    const row = el("div", "detail-row");
+    row.appendChild(el("span", "detail-label", label));
+    row.appendChild(el("span", "detail-value", value));
+    return row;
+  }
+
+  function detailGroup(title, rows) {
+    const group = el("div", "detail-group");
+    group.appendChild(el("h4", null, title));
+    rows.forEach(function (r) { group.appendChild(detailRow(r[0], r[1])); });
+    return group;
+  }
+
+  function buildDetails(l) {
+    const box = el("div", "card-details");
+    box.hidden = true;
+    const cpu = l.cpu || {};
+    const gpu = l.gpu || {};
+
+    box.appendChild(detailGroup("İşlemci", [
+      ["Model", detailValue(cpu.raw)],
+      ["Aile", detailValue(cpu.family)],
+      ["Segment", detailValue(cpu.tier)],
+      ["Nesil", detailValue(cpu.gen_label)],
+      ["Seri", detailValue(cpu.series)],
+      ["NPU", cpu.npu_tops ? cpu.npu_tops + " TOPS" : "—"]
+    ]));
+    const igpuRow = l.igpu && l.igpu !== gpu.model ? ["Dahili GPU", l.igpu] : null;
+    box.appendChild(detailGroup("Grafik", [
+      ["GPU", detailValue(gpu.model || l.igpu)],
+      ["Tür", gpu.type === "harici" ? "Harici" : (gpu.type === "dahili" ? "Dahili" : detailValue(gpu.type))],
+      ["Bellek", gpu.vram_gb ? gpu.vram_gb + " GB" : "—"],
+      ["Güç (TDP)", gpu.tdp_w ? gpu.tdp_w + " W" : "—"]
+    ].concat(igpuRow ? [igpuRow] : [])));
+    box.appendChild(detailGroup("Bellek ve depolama", [
+      ["RAM", l.ram_gb ? l.ram_gb + " GB" : "—"],
+      ["RAM türü", detailValue(l.ram_type)],
+      ["En fazla RAM", l.ram_max_gb ? nf1.format(l.ram_max_gb) + " GB" : "—"],
+      ["SSD", gbText(l.storage_gb)],
+      ["SSD türü", detailValue(l.storage_type)]
+    ]));
+    box.appendChild(detailGroup("Ekran", [
+      ["Panel", detailValue(l.panel)],
+      ["Boyut", l.screen_in ? nf1.format(l.screen_in) + '"' : "—"],
+      ["Çözünürlük", detailValue(l.resolution)],
+      ["Format", detailValue(l.res_format)],
+      ["Yenileme", l.refresh_hz ? nf1.format(l.refresh_hz) + " Hz" : "—"],
+      ["Parlaklık", l.brightness_nit ? l.brightness_nit + " nit" : "—"],
+      ["Dokunmatik", l.touch ? "Evet" : "Hayır"],
+      ["Mat", l.matte ? "Evet" : "Hayır"]
+    ]));
+    box.appendChild(detailGroup("Gövde ve diğer", [
+      ["Batarya", l.battery_wh ? nf1.format(l.battery_wh) + " Wh" : "—"],
+      ["Ağırlık", l.weight_kg != null ? nf1.format(l.weight_kg) + " kg" : "—"],
+      ["Kalınlık", l.thickness_mm ? nf1.format(l.thickness_mm) + " mm" : "—"],
+      ["İşletim sistemi", detailValue(l.os)],
+      ["Kullanım amacı", detailValue(l.purpose)],
+      ["Kaynak", l.source === "epey" ? "epey.com" : "akakçe.com"],
+      ["Kayıt", detailValue(l.id)]
+    ]));
+    if ((l.tags || []).length) {
+      const group = el("div", "detail-group");
+      group.appendChild(el("h4", null, "Etiketler"));
+      const tags = el("div", "detail-tags");
+      l.tags.forEach(function (t) {
+        if (TAG_LABELS[t]) tags.appendChild(el("span", "badge", TAG_LABELS[t]));
+      });
+      group.appendChild(tags);
+      box.appendChild(group);
+    }
+    return box;
+  }
+
   function buildCard(l, result, score) {
     const card = el("article", "card" + (result.near ? " near" : ""));
 
@@ -588,8 +674,118 @@
       bottom.appendChild(link);
     }
     side.appendChild(bottom);
+
+    const expand = el("button", "expand-btn", "Tüm özellikler ▾");
+    expand.type = "button";
+    expand.setAttribute("aria-expanded", "false");
+    const details = buildDetails(l);
+    expand.addEventListener("click", function () {
+      const wasOpen = !details.hidden;
+      details.hidden = wasOpen;
+      expand.setAttribute("aria-expanded", String(!wasOpen));
+      expand.textContent = wasOpen ? "Tüm özellikler ▾" : "Detayları gizle ▴";
+    });
+    side.appendChild(expand);
+
+    const compare = el("button", "compare-btn", state.compare.some(function (x) { return x.id === l.id; }) ? "✓ Ekli" : "+ Karşılaştır");
+    compare.type = "button";
+    compare.dataset.compareId = l.id;
+    compare.setAttribute("aria-pressed", String(state.compare.some(function (x) { return x.id === l.id; })));
+    compare.addEventListener("click", function () { toggleCompare(l); });
+    side.appendChild(compare);
     card.appendChild(side);
+    card.appendChild(details);
     return card;
+  }
+
+  /* ------------------- Karşılaştırma ------------------- */
+  const CMP_ROWS = [
+    { label: "Fiyat", get: function (l) { return num(l.price_try); }, fmt: function (v) { return nf.format(v) + " TL"; }, better: "low" },
+    { label: "RAM", get: function (l) { return num(l.ram_gb); }, fmt: function (v) { return v + " GB"; }, better: "high" },
+    { label: "SSD", get: function (l) { return num(l.storage_gb); }, fmt: function (v) { return gbText(v); }, better: "high" },
+    { label: "İşlemci seviyesi", get: cpuRank, fmt: function (v) { return nf1.format(v); }, better: "high" },
+    { label: "GPU belleği", get: function (l) { return num(l.gpu && l.gpu.vram_gb); }, fmt: function (v) { return v ? v + " GB" : "—"; }, better: "high" },
+    { label: "GPU gücü", get: function (l) { return num(l.gpu && l.gpu.tdp_w); }, fmt: function (v) { return v ? v + " W" : "—"; }, better: "high" },
+    { label: "Batarya", get: function (l) { return num(l.battery_wh); }, fmt: function (v) { return v ? nf1.format(v) + " Wh" : "—"; }, better: "high" },
+    { label: "Ağırlık", get: function (l) { return l.weight_kg != null ? num(l.weight_kg) : null; }, fmt: function (v) { return v ? nf1.format(v) + " kg" : "—"; }, better: "low" },
+    { label: "Ekran", get: function (l) { return num(l.screen_in); }, fmt: function (v) { return v ? nf1.format(v) + '"' : "—"; }, better: "high" },
+    { label: "Yenileme", get: function (l) { return num(l.refresh_hz); }, fmt: function (v) { return v ? nf1.format(v) + " Hz" : "—"; }, better: "high" },
+    { label: "Parlaklık", get: function (l) { return num(l.brightness_nit); }, fmt: function (v) { return v ? v + " nit" : "—"; }, better: "high" },
+    { label: "İşlemci", get: function (l) { return (l.cpu && l.cpu.raw) || "—"; }, fmt: function (v) { return v; }, better: null },
+    { label: "GPU", get: function (l) { return (l.gpu && l.gpu.model) || "—"; }, fmt: function (v) { return v; }, better: null },
+    { label: "Panel", get: function (l) { return l.panel || "—"; }, fmt: function (v) { return v; }, better: null }
+  ];
+
+  function updateCompareBar() {
+    dom.compareBar.hidden = state.compare.length === 0;
+    dom.compareCount.textContent = state.compare.length + " / 2";
+    dom.compareNames.textContent = "";
+    state.compare.forEach(function (l) {
+      dom.compareNames.appendChild(el("span", "compare-name", (l.brand || "") + " " + (l.series || l.name || "")));
+    });
+    dom.compareOpen.disabled = state.compare.length !== 2;
+    Array.from(dom.cards.querySelectorAll("[data-compare-id]")).forEach(function (btn) {
+      const on = state.compare.some(function (x) { return x.id === btn.dataset.compareId; });
+      btn.setAttribute("aria-pressed", String(on));
+      btn.textContent = on ? "✓ Ekli" : "+ Karşılaştır";
+    });
+  }
+
+  function toggleCompare(l) {
+    const idx = state.compare.findIndex(function (x) { return x.id === l.id; });
+    if (idx >= 0) state.compare.splice(idx, 1);
+    else {
+      if (state.compare.length >= 2) { toast("En fazla 2 laptop karşılaştırabilirsin."); return; }
+      state.compare.push(l);
+    }
+    updateCompareBar();
+  }
+
+  function buildCompareTable() {
+    const a = state.compare[0], b = state.compare[1];
+    dom.cmpTable.textContent = "";
+    const table = el("table", "cmp-table");
+    const head = el("tr");
+    head.appendChild(el("th", null, "Özellik"));
+    [a, b].forEach(function (l) {
+      const th = el("th", null, (l.brand || "") + " " + (l.name || ""));
+      th.title = l.name || "";
+      head.appendChild(th);
+    });
+    const thead = el("thead"); thead.appendChild(head); table.appendChild(thead);
+    const tbody = el("tbody");
+    CMP_ROWS.forEach(function (row) {
+      const va = row.get(a), vb = row.get(b);
+      const tr = el("tr");
+      tr.appendChild(el("td", "cmp-label", row.label));
+      let clsA = "", clsB = "";
+      if (row.better && va != null && vb != null && va !== vb) {
+        const aWins = row.better === "low" ? va < vb : va > vb;
+        clsA = aWins ? "cmp-better" : "cmp-worse";
+        clsB = aWins ? "cmp-worse" : "cmp-better";
+      }
+      [[va, clsA], [vb, clsB]].forEach(function (pair) {
+        const v = pair[0];
+        tr.appendChild(el("td", "cmp-value " + pair[1], (v === null || v === undefined || v === "") ? "—" : row.fmt(v)));
+      });
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    dom.cmpTable.appendChild(table);
+    dom.cmpHint.textContent = "Yeşil = bu özellikte üstün, kırmızı = geride, renksiz = eşit veya karşılaştırılamıyor. Fiyat ve ağırlıkta düşük değer iyidir.";
+  }
+
+  function openCompare() {
+    if (state.compare.length !== 2) return;
+    buildCompareTable();
+    dom.cmpBackdrop.hidden = false;
+    dom.cmpModal.hidden = false;
+    document.body.classList.add("modal-open");
+  }
+  function closeCompare() {
+    dom.cmpBackdrop.hidden = true;
+    dom.cmpModal.hidden = true;
+    document.body.classList.remove("modal-open");
   }
 
   /* ------------------- Ana render ------------------- */
@@ -632,6 +828,7 @@
     dom.empty.hidden = ordered.length !== 0;
     dom.cards.hidden = ordered.length === 0;
     updateActiveCount();
+    updateCompareBar();
   }
 
   function updateActiveCount() {
@@ -746,7 +943,13 @@
     dom.close.addEventListener("click", closeDrawer);
     dom.overlay.addEventListener("click", closeDrawer);
     dom.apply.addEventListener("click", function () { closeDrawer(); $(".results").scrollIntoView({ behavior: "smooth", block: "start" }); });
-    document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") closeDrawer(); });
+    dom.compareClear.addEventListener("click", function () { state.compare = []; updateCompareBar(); });
+    dom.compareOpen.addEventListener("click", openCompare);
+    dom.cmpClose.addEventListener("click", closeCompare);
+    dom.cmpBackdrop.addEventListener("click", closeCompare);
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape") { closeCompare(); closeDrawer(); }
+    });
   }
 
   function openDrawer() {
@@ -778,6 +981,7 @@
     dom.priceMax = $("#price-max");
     dom.priceMinLabel = $("#price-min-label");
     dom.priceMaxLabel = $("#price-max-label");
+    dom.rangeFill = $("#range-fill");
     dom.brandFilters = $("#brand-filters");
     dom.cpuFamilyList = $("#cpu-family-list");
     dom.cpuModelList = $("#cpu-model-list");
@@ -804,6 +1008,16 @@
     dom.apply = $("#apply-filters");
     dom.activeCount = $("#active-count");
     dom.toast = $("#toast");
+    dom.compareBar = $("#compare-bar");
+    dom.compareCount = $("#compare-count");
+    dom.compareNames = $("#compare-names");
+    dom.compareClear = $("#compare-clear");
+    dom.compareOpen = $("#compare-open");
+    dom.cmpBackdrop = $("#cmp-backdrop");
+    dom.cmpModal = $("#cmp-modal");
+    dom.cmpClose = $("#cmp-close");
+    dom.cmpHint = $("#cmp-hint");
+    dom.cmpTable = $("#cmp-table");
 
     const dateText = CFG.dataDate || "—";
     $("#footer-date").textContent = dateText;

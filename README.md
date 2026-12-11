@@ -8,7 +8,7 @@ ve Ryzen 5/7 7000/8000 serisi de kabul ediliyor; MSI, Casper, Monster, HP,
 Huawei gibi markalar bilinçli olarak listede yok.
 
 ```
-docs/      → Üniversite öğrencilerine yönelik site (GitHub Pages; bkz. docs/README.md)
+docs/      → Üniversite öğrencilerine yönelik site (GitHub Pages: https://agucompselect.github.io/, bkz. docs/README.md)
 scrape/    → ağdan veri çeken betikler (epey + akakce)
 build/     → normalizasyon, filtreleme, kısa liste
 data/      → çıktılar (JSON / JSONL / Markdown)

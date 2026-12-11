@@ -9,12 +9,13 @@ Vanilla HTML/CSS/JS. Build adımı, npm, bağımlılık yok. Tüm filtreleme ve 
 | Dosya | Ne işe yarar |
 |---|---|
 | `index.html` | Ana sayfa (filtreler + sonuçlar) |
-| `styles.css` | Masaüstü / mobil / koyu tema stilleri |
-| `app.js` | Filtre motoru, skorlama, kartlar, analitik adaptörü |
+| `styles.css` | Masaüstü / mobil / açık-koyu tema stilleri |
+| `theme.js` | Açık/koyu tema anahtarı (tercih localStorage'da) |
+| `app.js` | Filtre motoru, skorlama, kartlar, detay paneli, karşılaştırma, analitik adaptörü |
 | `departments.js` | **Senin dolduracağın dosya:** bölümler, programlar, asgari şartlar, skor ağırlıkları |
 | `config.js` | Veri yolu, veri tarihi, analitik ayarı |
 | `gizlilik.html` | Gizlilik notu / Aydınlatma Metni (analitik moduna göre otomatik değişir) |
-| `data/catalog.json` | Site tarayıcısının okuduğu **1.104 kayıtlık** katalog (`../oneriler/katalog.json`'un kopyası) |
+| `data/catalog.json` | Site tarayıcısının okuduğu **1.105 kayıtlık** katalog (`../oneriler/katalog.json`'un kopyası) |
 | `data/images.json` | Ürün ID → görsel dosyası eşlemesi (yoksa kartta marka harfi gösterilir) |
 | `data/img/*.webp` | 320 px ürün görselleri, lazy-load (toplam ~3-4 MB) |
 
@@ -33,11 +34,10 @@ Ardından `http://localhost:8000` adresine git. (Repo kökünde sunucu açtıysa
 
 ## GitHub Pages'e yayınlama
 
-1. Depoyu GitHub'da oluştur (henüz `git init` yapılmamış).
-2. Tüm dosyaları push et.
-3. Repo → **Settings → Pages → Build and deployment**: Source = *Deploy from a branch*, Branch = `main`, Folder = **`/docs`**, Kaydet.
-4. `.nojekyll` dosyası zaten var; Jekyll işlemini atlar, JSON doğrudan servis edilir.
-5. Adres: `https://<kullanıcı>.github.io/<repo>/` (Pages, `/docs` içini site kökü gibi yayınlar).
+1. Repo zaten açık: `github.com/agucompselect/agucompselect.github.io` (SSH remote tanımlı).
+2. Repo → **Settings → Pages → Build and deployment**: Source = *Deploy from a branch*, Branch = `main`, Folder = **`/docs`**, Kaydet.
+3. `.nojekyll` dosyası zaten var; Jekyll işlemini atlar, JSON doğrudan servis edilir.
+4. Adres: `https://agucompselect.github.io/`. Kod değişikliği veya veri güncellemesi için `git push` yeterli; dağıtım otomatik olur.
 
 Kod değişikliği veya veri güncellemesi için `git push` yeterli; otomatik dağıtım olur. (İlk yayın 1–2 dakika sürebilir.)
 
@@ -45,7 +45,7 @@ Kod değişikliği veya veri güncellemesi için `git push` yeterli; otomatik da
 
 **Katman B (bölüm asgari şartları)** otomatik gelir; **Katman A** şunlardır:
 
-- Bütçe: iki slider + hazır aralık çipleri.
+- Bütçe: **tek çift-uçlu slider** (min ve max aynı rayda, 20 bin–300 bin TL) + hazır aralık çipleri. 300 bin üstü öğrenci bütçesi için gereksiz görülüp üst sınır sabitlendi.
 - Marka, **işlemci ailesi** (çoklu seçim), **işlemci modeli** (62 seçenek, aranabilir; örn. `i5-13420`, `Ultra 7 255`, `7735`), **GPU modeli** (71 seçenek, aranabilir; watt bilgisi varsa yanında yazılır).
 - Ekran kartı tipi (dahili/harici), panel.
 - Slider'lar: RAM, SSD, GPU belleği, **GPU gücü (W)**, batarya, ağırlık (5 kg = sınır yok), ekran boyutu.
@@ -53,6 +53,16 @@ Kod değişikliği veya veri güncellemesi için `git push` yeterli; otomatik da
 İşlemci modeli eşleşmesi `cpu.series` alanı üzerinden yapılır; GPU modeli eşleşmesi `gpu.model` (watt suffix dahil) üzerindendir. Çoklu seçimlerde "solda listede bulunanlardan en az biri" kuralı uygulanır.
 
 > Veride ağırlığı 1000 kg gibi yazılmış 7 hatalı kayıt var; ağırlık slider'ı 5 kg'da "Farketmez" sayılır ve bu kayıtlar listede kalır.
+
+## Kartlar ve karşılaştırma
+
+- Her kartta **Tüm özellikler** düğmesi açılır paneli açar: işlemci (model/aile/segment/nesil/seri/NPU), grafik (GPU/tür/bellek/TDP/dahili GPU), bellek-depolama, ekran (panel/çözünürlük/yenileme/parlaklık/dokunma/mat), gövde (batarya/ağırlık/kalınlık/OS/kaynak) ve etiketler.
+- **+ Karşılaştır** düğmesiyle en fazla 2 laptop seçilir; alttaki çubuktan **Karşılaştır** denir. Tabloda üstün değer **yeşil**, geride kalan **kırmızı**, eşit/karşılaştırılamayan renksiz gösterilir. Fiyat ve ağırlıkta düşük değer iyidir; diğer sayısal alanlarda yüksek değer iyidir.
+
+## Tema ve GitHub
+
+- Footer'daki tema düğmesi açık/koyu temayı değiştirir; tercih yalnızca `localStorage` içinde tutulur, hiçbir yere gönderilmez. İlk açılışta işletim sistemi tercihi kullanılır.
+- Footer'daki GitHub ikonu `agucompselect/agucompselect.github.io` deposuna gider.
 
 ## Bölüm ve program listesini girme
 
