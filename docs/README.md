@@ -2,6 +2,8 @@
 
 Vanilla HTML/CSS/JS. Build adımı, npm, bağımlılık yok. Tüm filtreleme ve skorlama **tarayıcıda** olur; ziyaretçinin seçtiği bölüm/program hiçbir yere gönderilmez.
 
+> Bu bir **eğitim amaçlı prototiptir**; ticari kazanç amaçlı değildir. Ürün verileri ve görselleri epey.com / akakce.com'dan alınmıştır; sitelerle resmî bir ilişki yoktur. Gerçek bir yayına geçilirse telif/kullanım koşulları ayrıca değerlendirilmelidir.
+
 ## Dosyalar
 
 | Dosya | Ne işe yarar |
