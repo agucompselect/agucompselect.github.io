@@ -1,0 +1,225 @@
+{
+ "Özellikler": {
+  "Bluetooth": 1163562,
+  "Hızlı Şarj": 1163563,
+  "Klavye Aydınlatması": 1172402,
+  "Parmak İzi Okuyucu": 1172403,
+  "Kart Okuyucu": 1172404,
+  "Yapay Zeka Destekli": 1221860,
+  "Anti-Glare": 1227858,
+  "Dokunmatik": 154783
+ },
+ "Tipi": {
+  "İkisi Bir Arada": 1112847
+ },
+ "Seri": {
+  "Acer Aspire 3": 1112841,
+  "Acer Aspire 5": 1112840,
+  "Acer Aspire 7": 1196498,
+  "Acer Extensa 15": 1205064,
+  "Acer TravelMate P6": 1205070,
+  "Asus ExpertBook": 1206699,
+  "Asus Vivobook": 1172079,
+  "Asus Zenbook": 1172080,
+  "Casper NevoPro": 1235832,
+  "Casper Nirvana": 1179123,
+  "Dell Inspiron": 1179124,
+  "Dell Latitude": 1112838,
+  "Dell Precision": 1205071,
+  "Dell Vostro": 1179125,
+  "Dell XPS 13": 1205072,
+  "HP EliteBook": 1200403,
+  "HP Pavilion": 1112836,
+  "HP ProBook": 1205078,
+  "Huawei MateBook X": 1219065,
+  "Lenovo IdeaPad": 1180213,
+  "Lenovo IdeaPad 3": 1200401,
+  "Lenovo IdeaPad 5": 1205080,
+  "Lenovo IdeaPad Flex 5": 1205081,
+  "Lenovo ThinkBook": 1112835,
+  "Lenovo ThinkPad": 1112834,
+  "Lenovo ThinkPad Gen 2": 1112833,
+  "Lenovo ThinkPad Gen 3": 1200400,
+  "Lenovo ThinkPad Gen 4": 1200399,
+  "Lenovo ThinkPad X1": 1205085,
+  "Lenovo Yoga": 1205086,
+  "MacBook Air": 1112832,
+  "MacBook Pro": 1161615,
+  "Monster Huma H4": 1180211,
+  "Monster Huma H5": 1180212,
+  "MSI Creator": 1200398,
+  "MSI Creator Pro": 1205092,
+  "MSI Modern": 1205096,
+  "MSI Prestige": 1200397,
+  "MSI Summit": 1205098,
+  "Toshiba Portege": 1205101,
+  "Toshiba Satellite": 1205102,
+  "Toshiba Tecra": 1205103,
+  "MSI VenturePro": 1235834
+ },
+ "Çözünürlük Formatı": {
+  "Full HD": 1112821,
+  "4K": 1112824
+ },
+ "Panel Tipi": {
+  "IPS": 1112830
+ },
+ "Görüntü Teknolojisi": {
+  "OLED": 1241454
+ },
+ "Ekran Yenileme Hızı": {
+  "144 Hz": 1172480,
+  "165 Hz": 1172481,
+  "240 Hz": 1172482
+ },
+ "Ekran Boyutu": {
+  "13 inç": 1105019,
+  "13.3 inç": 154210,
+  "14 inç": 154191,
+  "15.6 inç": 154211,
+  "17.3 inç": 154215
+ },
+ "Ekran Kartı": {
+  "AMD": 154264,
+  "NVIDIA": 154267
+ },
+ "Ekran Kartı Hafızası": {
+  "8 GB": 153898,
+  "16 GB": 153915
+ },
+ "Ekran Kartı Modeli": {
+  "MX330": 152337,
+  "MX350": 1104234,
+  "MX450": 1106635,
+  "MX550": 1163181,
+  "GTX 1650": 152267,
+  "RTX 3050": 1113441,
+  "RTX 3060": 1106765,
+  "RTX 4050": 1181396,
+  "RTX 4060": 1181397,
+  "RTX 4090": 1165266,
+  "Radeon 8060S": 1226067
+ },
+ "İşlemci Modeli": {
+  "155H": 1225716,
+  "3500U": 152941,
+  "5500U ": 1114409,
+  "5700U": 1111366,
+  "6800H": 1160571,
+  "7530U": 1197175,
+  "Apple M1": 1105287,
+  "Apple M1 Pro": 1115617,
+  "Apple M2": 1160707,
+  "Apple M2 Pro": 1179101,
+  "Apple M3": 1206480,
+  "Apple  M3 Pro": 1206481,
+  "Apple M3 Max ": 1206482,
+  "Apple M4": 1219075,
+  "Apple M4 Max": 1223743,
+  "Apple M4 Pro": 1223742,
+  "i3-1115G4": 1107037,
+  "i5-8250U": 152806,
+  "i5-9300H": 153004,
+  "i5-1135G7": 1106412,
+  "i7-1165G7": 1105349,
+  "i7-12700H": 1137008,
+  "i9-13950HX": 1197110,
+  "N100": 1222961
+ },
+ "İşlemci Nesli": {
+  "Intel Core Series 2": 1239345,
+  "Intel Core Ultra Series 2": 1239347,
+  "Intel Core Ultra Series 3": 1239348,
+  "14. Nesil": 1213845,
+  "12. Nesil": 1135682,
+  "11. Nesil": 1105329,
+  "10. Nesil": 154130
+ },
+ "İşlemci Serisi": {
+  "Intel Celeron": 152395,
+  "Intel Core i3": 152394,
+  "Intel Core i5": 152391,
+  "Intel Core i7": 152392,
+  "Intel Core i9": 112809,
+  "Intel Core Ultra 5": 1225710,
+  "Intel Core Ultra 9": 1214970,
+  "AMD Ryzen 3": 107646,
+  "AMD Ryzen 5": 107647,
+  "AMD Ryzen 7": 97870,
+  "AMD Ryzen 9": 152343
+ },
+ "İşletim Sistemi": {
+  "Free Dos": 153884,
+  "Linux": 153883
+ },
+ "RAM": {
+  "4 GB": 46514,
+  "8 GB": 46516,
+  "16 GB": 46519,
+  "32 GB": 46521
+ },
+ "Sabit Disk": {
+  "500 GB": 154667,
+  "1 TB": 154678
+ },
+ "SSD": {
+  "500 GB": 153684,
+  "1 TB": 153670
+ },
+ "Ürün Puanı": {
+  "5": 141991,
+  "4": 141990,
+  "3": 141989,
+  "2": 141988,
+  "1": 141987
+ },
+ "Renk": {
+  "Antrasit": 155647,
+  "Beyaz": 143377,
+  "Gümüş": 143803,
+  "Mavi": 143384,
+  "Pembe": 143386,
+  "Sarı": 143388,
+  "Siyah": 143389
+ },
+ "Markası": {
+  "Apple": 134091,
+  "Lenovo": 137645,
+  "Huawei": 136943,
+  "Asus": 134220,
+  "Acer": 133815,
+  "Dell": 135513,
+  "Casper": 135044,
+  "Medion": 137994,
+  "MSI": 138293,
+  "Chuwi": 1213595,
+  "HP": 136934,
+  "Technopc": 140291,
+  "Monster": 138234,
+  "Toshiba": 140477,
+  "Hometech": 136913,
+  "Dynabook": 1107767,
+  "Fujitsu": 136400,
+  "Game Garaj": 152542,
+  "Hüma": 1163298,
+  "Intel": 137051,
+  "Marmara": 154097,
+  "Microsoft": 154737,
+  "Onda": 154005,
+  "Prestige": 1114323,
+  "ProArt": 916373,
+  "Probook": 1143032,
+  "Promax": 155709,
+  "Quadro": 139273,
+  "Quantum": 139276,
+  "Reeder": 139362,
+  "Samsung": 139593,
+  "Tecno": 153867,
+  "Telenova": 154932,
+  "Tem": 140322,
+  "Thunderobot": 1238240,
+  "Tuba": 140562,
+  "Xiaomi": 141072,
+  "Yasomi": 1115057
+ }
+}

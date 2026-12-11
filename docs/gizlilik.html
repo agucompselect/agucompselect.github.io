@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Laptop Rehberi gizlilik ve KVKK aydınlatma metni.">
+  <title>Gizlilik ve Aydınlatma Metni — Laptop Rehberi</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">L</span>
+        <span><strong>Laptop Rehberi</strong><small>bölümün + bütçen = doğru laptop</small></span>
+      </a>
+      <nav class="header-nav" aria-label="Site menüsü">
+        <a href="index.html">Laptop listesi</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap legal">
+    <h1>Gizlilik ve Aydınlatma Metni</h1>
+    <p class="legal-lead">Bu sayfa, sitede hangi verilerin işlendiğini sade bir dille anlatır. Ay başlıklı kısımlardan sadece biri aktiftir; site ayarındaki analitik moduna göre otomatik seçilir.</p>
+
+    <section class="legal-card" id="privacy-off">
+      <span class="legal-tag">ŞU ANKİ DURUM</span>
+      <h2>Hiçbir ziyaretçi verisi toplamıyoruz</h2>
+      <p>Bölüm seçimin, filtrelerin ve sıralama hiçbir sunucuya gönderilmez; hepsi senin tarayıcında hesaplanır. Site çerez (cookie) kullanmaz, parmak izi çıkarmaz, buton tıklamalarını kaydetmez.</p>
+      <p>Sitenin yayınlandığı GitHub Pages, teknik olarak gelen bağlantıyı (IP adresi gibi) kendi altyapı güvenliği için işler; bu, sitenin çalışabilmesi için zorunlu bir barındırma işlemidir ve tarafımızca saklanmaz, analiz için kullanılmaz.</p>
+      <p>Dolayısıyla bu durumda KVKK kapsamında sizin tarafınızdan bize iletilen bir kişisel veri bulunmaz. Yine de şeffaflık için bu sayfayı yayınlıyoruz.</p>
+    </section>
+
+    <section class="legal-card" id="privacy-on" hidden>
+      <span class="legal-tag">ANALİTİK AÇIK</span>
+      <h2>Aydınlatma Metni</h2>
+      <p><strong>Veri sorumlusu:</strong> [VERİ SORUMLUSU ADI / KULÜP ADI], [ADRES]. İletişim: <a href="mailto:[E-POSTA]">[E-POSTA]</a>.</p>
+      <p><strong>Toplanan veri:</strong> Sayfa görüntülenme sayısı ve hangi bölümün kaç kez seçildiği (örneğin "Bilgisayar: 42"). İsim, e-posta, telefon, IP adresi, çerez veya kalıcı tanımlayıcı toplanmaz. Seçimler kişiye bağlanamaz; sadece toplu sayılar tutulur.</p>
+      <p><strong>Kullanılan hizmet:</strong> <span id="provider-name">[ANALİTİK SAĞLAYICI]</span>. Bu hizmet çerez kullanmaz, IP adresini saklamaz; veri yurt dışına aktarılıyorsa bu, hizmet sağlayıcının kendi gizlilik politikasına tabidir.</p>
+      <p><strong>Amaç:</strong> Hangi bölümlerin daha çok ilgi gördüğünü anlayıp öneri listesini iyileştirmek.</p>
+      <p><strong>Hukuki sebep:</strong> Sitenin işletilmesi ve kullanıcı deneyiminin iyileştirilmesi yönündeki meşru menfaatimiz (KVKK m.5/1-ç). Çerez veya açık rıza gerektiren bir işlem yapılmadığı için ayrıca onay istenmez.</p>
+      <p><strong>Saklama süresi:</strong> Toplu sayılar en fazla [SÜRE, örn. 12 ay] saklanır, sonrasında silinir veya anonimleştirilir.</p>
+      <p><strong>Hakların (KVKK m.11):</strong> Verilerinin işlenip işlenmediğini öğrenme, işlenmişse bilgi talep etme, eksik/yanlış verinin düzeltilmesini veya silinmesini isteme, itiraz etme ve zarar görmüşsen tazminat talep etme hakkın vardır. Yukarıdaki e-posta adresinden bize yazman yeterlidir.</p>
+      <p class="legal-warn">Bu metin bir taslaktır; yayına almadan önce köşeli parantezleri doldur ve bir hukukçuya/veri sorumlusuna kontrol ettir. Bu site hukuki tavsiye vermez.</p>
+    </section>
+
+    <section class="legal-card">
+      <h2>Ürün verileri ve fiyatlar</h2>
+      <p>Laptop bilgileri epey.com ve akakce.com'dan alınır. Fiyatlar tarama anındaki en düşük tekliflerdir ve değişebilir; satın almadan önce mağaza sayfasından teyit etmelisin. Site, söz konusu sitelerle resmî bir ilişki içinde değildir.</p>
+    </section>
+
+    <p><a href="index.html">← Laptop listesine dön</a></p>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner"><p>Laptop Rehberi — prototip.</p></div>
+  </footer>
+
+  <script src="config.js"></script>
+  <script>
+    (function () {
+      var mode = (window.SITE_CONFIG && window.SITE_CONFIG.analytics && window.SITE_CONFIG.analytics.mode) || "off";
+      if (mode === "off") {
+        document.getElementById("privacy-on").hidden = true;
+      } else {
+        document.getElementById("privacy-off").hidden = true;
+        var names = { goatcounter: "GoatCounter", plausible: "Plausible", custom: "kendi anonim sayacımız" };
+        document.getElementById("provider-name").textContent = names[mode] || mode;
+      }
+    })();
+  </script>
+</body>
+</html>

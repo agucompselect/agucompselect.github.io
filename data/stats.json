@@ -1,0 +1,97 @@
+{
+ "toplam_kayit": 10204,
+ "epey_ham": 4730,
+ "filtre_gecen_ham": 3024,
+ "oneri_akisi_tekil": 1105,
+ "kaynak": {
+  "epey": 4730,
+  "akakce": 5474
+ },
+ "marka": {
+  "Lenovo": 3825,
+  "Asus": 2559,
+  "Dell": 1156,
+  "Acer": 924,
+  "Casper": 525,
+  "HP": 345,
+  "MSI": 306,
+  "Apple": 262,
+  "Monster": 104,
+  "GameRaider": 88,
+  "Game Garaj": 57,
+  "Huawei": 17,
+  "Erazer": 13,
+  "Gigabyte": 5,
+  "Medion": 5,
+  "HyperX": 5,
+  "Microsoft": 2,
+  "Quantum": 2,
+  "Chuwi": 1,
+  "Xiaomi": 1,
+  "Quadro": 1,
+  "Toshiba": 1
+ },
+ "marka_filtre_gecen": {
+  "Lenovo": 714,
+  "Asus": 187,
+  "Acer": 104,
+  "Dell": 93,
+  "Gigabyte": 4,
+  "Erazer": 3
+ },
+ "panel": {
+  "IPS": 5855,
+  "null": 3037,
+  "TN": 525,
+  "VA": 270,
+  "OLED": 221,
+  "MiniLED": 145,
+  "Diğer": 143,
+  "LCD": 8
+ },
+ "panel_filtre_gecen": {
+  "IPS": 1006,
+  "OLED": 89,
+  "MiniLED": 10
+ },
+ "cpu_aile": {
+  "null": 2425,
+  "Intel Core Ultra": 2146,
+  "Intel Core i": 2022,
+  "Intel Core": 1611,
+  "AMD Ryzen": 1596,
+  "Apple Silicon": 250,
+  "Ryzen AI": 113,
+  "Snapdragon X": 40,
+  "Ryzen AI Max": 1
+ },
+ "cpu_aile_filtre_gecen": {
+  "Intel Core Ultra": 461,
+  "Intel Core i": 362,
+  "AMD Ryzen": 155,
+  "Intel Core": 101,
+  "Ryzen AI": 26
+ },
+ "gpu_tip": {
+  "dahili": 4155,
+  "harici": 3570,
+  "yok": 2479
+ },
+ "etiket": {
+  "arastirma_hesap": 613,
+  "veri_bilimi": 613,
+  "tasarim_medya": 611,
+  "muhendislik_cad": 437,
+  "yazilim_ai": 332,
+  "ofis_ogrenci": 256,
+  "ai_pc": 74
+ },
+ "fiyat_ozet": {
+  "min": 29999.0,
+  "p25": 81417.17,
+  "median": 108047.28,
+  "p75": 142921.12,
+  "max": 623090.0,
+  "adet": 1105
+ }
+}
