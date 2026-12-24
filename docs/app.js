@@ -108,11 +108,14 @@
     };
   })();
 
+  const PAGE_SIZE = 24;
+
   /* ------------------- Durum ------------------- */
   const state = {
     catalog: [],
     images: {},
     compare: [],
+    page: 1,
     deptId: "",
     programs: new Set(),
     priceLo: 20000,
@@ -331,7 +334,7 @@
         dom.priceMax.value = String(state.priceMax);
         markPreset(b);
         updatePriceLabels();
-        render();
+        render(true);
       });
       dom.pricePresets.appendChild(b);
     });
@@ -482,7 +485,7 @@
       input.addEventListener("input", function () {
         state[cfg.key] = Number(input.value);
         value.textContent = cfg.fmt(state[cfg.key]);
-        render();
+        render(true);
       });
       wrap.appendChild(input);
       dom.sliderFilters.appendChild(wrap);
@@ -856,8 +859,76 @@
     if (wasOpen && dom.compareOpen && !dom.compareOpen.disabled) dom.compareOpen.focus();
   }
 
+  function renderPagination(total, totalPages, startIdx, endIdx) {
+    if (!dom.pagination) return;
+    dom.pagination.textContent = "";
+    if (!total || totalPages <= 1) {
+      dom.pagination.hidden = true;
+      return;
+    }
+    dom.pagination.hidden = false;
+
+    const info = el("div", "page-info",
+      fmtInt(startIdx + 1) + "–" + fmtInt(endIdx) + t("page_range_sep") + fmtInt(total) + " " + t("summary_laptop"));
+    dom.pagination.appendChild(info);
+
+    const controls = el("div", "page-controls");
+
+    function goToPage(p) {
+      const next = clamp(p, 1, totalPages);
+      if (next === state.page) return;
+      state.page = next;
+      render();
+      const target = $(".results");
+      if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    const prevBtn = el("button", "page-btn", t("page_prev"));
+    prevBtn.type = "button";
+    prevBtn.disabled = state.page <= 1;
+    prevBtn.setAttribute("aria-label", t("page_prev_aria"));
+    prevBtn.addEventListener("click", function () { goToPage(state.page - 1); });
+    controls.appendChild(prevBtn);
+
+    const pages = [];
+    if (totalPages <= 7) {
+      for (let i = 1; i <= totalPages; i++) pages.push(i);
+    } else {
+      pages.push(1);
+      if (state.page > 3) pages.push("...");
+      const lo = Math.max(2, state.page - 1);
+      const hi = Math.min(totalPages - 1, state.page + 1);
+      for (let i = lo; i <= hi; i++) pages.push(i);
+      if (state.page < totalPages - 2) pages.push("...");
+      pages.push(totalPages);
+    }
+
+    pages.forEach(function (p) {
+      if (p === "...") {
+        controls.appendChild(el("span", "page-ellipsis", "…"));
+        return;
+      }
+      const btn = el("button", "page-btn" + (p === state.page ? " active" : ""), fmtInt(p));
+      btn.type = "button";
+      btn.setAttribute("aria-label", t("page_num_aria") + p);
+      if (p === state.page) btn.setAttribute("aria-current", "page");
+      btn.addEventListener("click", function () { goToPage(p); });
+      controls.appendChild(btn);
+    });
+
+    const nextBtn = el("button", "page-btn", t("page_next"));
+    nextBtn.type = "button";
+    nextBtn.disabled = state.page >= totalPages;
+    nextBtn.setAttribute("aria-label", t("page_next_aria"));
+    nextBtn.addEventListener("click", function () { goToPage(state.page + 1); });
+    controls.appendChild(nextBtn);
+
+    dom.pagination.appendChild(controls);
+  }
+
   /* ------------------- Ana render ------------------- */
-  function render() {
+  function render(resetPage) {
+    if (resetPage) state.page = 1;
     const eff = effectiveMinimums();
     renderMinSummary(eff);
     updatePriceLabels();
@@ -884,17 +955,25 @@
     const close = scored.filter(function (x) { return x.result.near; });
     const ordered = full.concat(close);
 
+    const total = ordered.length;
+    const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    state.page = clamp(state.page, 1, totalPages);
+    const startIdx = (state.page - 1) * PAGE_SIZE;
+    const endIdx = Math.min(startIdx + PAGE_SIZE, total);
+
     dom.cards.textContent = "";
-    ordered.slice(0, 120).forEach(function (x) {
+    ordered.slice(startIdx, endIdx).forEach(function (x) {
       dom.cards.appendChild(buildCard(x.laptop, x.result, x.score));
     });
 
-    const more = ordered.length > 120 ? t("summary_more_prefix") : "";
-    dom.summary.textContent = ordered.length
-      ? fmtInt(ordered.length) + " " + t("summary_laptop") + more + " · " + fmtInt(exact) + " " + t("summary_exact") + " · " + fmtInt(near) + " " + t("summary_near")
+    renderPagination(total, totalPages, startIdx, endIdx);
+
+    dom.summary.textContent = total
+      ? fmtInt(total) + " " + t("summary_laptop") + " · " + fmtInt(exact) + " " + t("summary_exact") + " · " + fmtInt(near) + " " + t("summary_near")
+        + (totalPages > 1 ? " · " + t("summary_page_of") + " " + fmtInt(state.page) + "/" + fmtInt(totalPages) : "")
       : t("summary_none");
-    dom.empty.hidden = ordered.length !== 0;
-    dom.cards.hidden = ordered.length === 0;
+    dom.empty.hidden = total !== 0;
+    dom.cards.hidden = total === 0;
     updateActiveCount();
     updateCompareBar();
   }
@@ -916,7 +995,7 @@
       state.deptId = dom.department.value;
       buildPrograms();
       analytics.department(state.deptId);
-      render();
+      render(true);
     });
 
     dom.programList.addEventListener("click", function (ev) {
@@ -925,24 +1004,24 @@
       const id = btn.dataset.id;
       if (state.programs.has(id)) state.programs.delete(id); else state.programs.add(id);
       btn.setAttribute("aria-pressed", String(state.programs.has(id)));
-      render();
+      render(true);
     });
 
     dom.priceMin.addEventListener("input", function () {
       state.priceMin = Math.min(num(dom.priceMin.value, state.priceLo), state.priceMax);
       dom.priceMin.value = String(state.priceMin);
       markPreset(null);
-      render();
+      render(true);
     });
     dom.priceMax.addEventListener("input", function () {
       state.priceMax = Math.max(num(dom.priceMax.value, state.priceHi), state.priceMin);
       dom.priceMax.value = String(state.priceMax);
       markPreset(null);
-      render();
+      render(true);
     });
 
     [[dom.gpu, "gpu"], [dom.panel, "panel"], [dom.sort, "sort"]].forEach(function (item) {
-      item[0].addEventListener("change", function () { state[item[1]] = item[0].value; render(); });
+      item[0].addEventListener("change", function () { state[item[1]] = item[0].value; render(true); });
     });
 
     dom.cpuFamilyList.addEventListener("click", function (ev) {
@@ -951,7 +1030,7 @@
       const value = btn.dataset.value;
       if (state.cpuFamilies.has(value)) state.cpuFamilies.delete(value); else state.cpuFamilies.add(value);
       btn.setAttribute("aria-pressed", String(state.cpuFamilies.has(value)));
-      render();
+      render(true);
     });
 
     [[dom.cpuModelList, state.cpuModels], [dom.gpuModelList, state.gpuModels]].forEach(function (pair) {
@@ -959,7 +1038,7 @@
         const box = ev.target;
         if (box.type !== "checkbox") return;
         if (box.checked) pair[1].add(box.value); else pair[1].delete(box.value);
-        render();
+        render(true);
       });
     });
 
@@ -967,10 +1046,10 @@
       const box = ev.target;
       if (box.type !== "checkbox") return;
       if (box.checked) state.brands.add(box.value); else state.brands.delete(box.value);
-      render();
+      render(true);
     });
 
-    dom.showNear.addEventListener("change", function () { state.showNear = dom.showNear.checked; render(); });
+    dom.showNear.addEventListener("change", function () { state.showNear = dom.showNear.checked; render(true); });
 
     function reset() {
       state.programs.clear();
@@ -1001,7 +1080,7 @@
         Array.from(list.querySelectorAll("input")).forEach(function (b) { b.checked = false; });
       });
       markPreset(null);
-      render();
+      render(true);
       toast(t("reset_toast"));
     }
     dom.reset.addEventListener("click", reset);
@@ -1066,6 +1145,7 @@
     dom.sort = $("#sort");
     dom.showNear = $("#show-near");
     dom.cards = $("#sonuc-listesi");
+    dom.pagination = $("#pagination");
     dom.summary = $("#result-summary");
     dom.empty = $("#empty-state");
     dom.emptyReset = $("#empty-reset");
