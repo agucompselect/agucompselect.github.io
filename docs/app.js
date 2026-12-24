@@ -10,11 +10,28 @@
   const DEPTS = window.DEPARTMENTS || [];
   const $ = (sel) => document.querySelector(sel);
 
-  const nf = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 0 });
-  const nf1 = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1 });
+  const t = (key) => (window.I18N ? window.I18N.t(key) : key);
+  const currentLocale = () => (window.I18N && window.I18N.getLang() === "en" ? "en-US" : "tr-TR");
+  const fmtInt = (v) => new Intl.NumberFormat(currentLocale(), { maximumFractionDigits: 0 }).format(v);
+  const fmtDec = (v) => new Intl.NumberFormat(currentLocale(), { maximumFractionDigits: 1 }).format(v);
 
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
+  const optNum = (v) => {
+    if (v === null || v === undefined || v === "") return null;
+    const n = Number(v);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  };
+  let toastTimer = null;
+
+  function formatLaptopTitle(l, useSeries) {
+    const brand = (l.brand || "").trim();
+    const raw = ((useSeries ? (l.series || l.name) : l.name) || "").trim();
+    if (!raw) return brand || t("unnamed_model");
+    if (!brand) return raw;
+    if (raw.toLowerCase().startsWith(brand.toLowerCase())) return raw;
+    return brand + " " + raw;
+  }
 
   function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -220,16 +237,16 @@
     if (eff) {
       const m = eff.min;
       if (num(l.ram_gb) < num(m.ram_gb)) reasons.push("RAM ≥ " + m.ram_gb + " GB");
-      if (num(l.storage_gb) < num(m.storage_gb)) reasons.push("SSD ≥ " + (m.storage_gb >= 1024 ? nf1.format(m.storage_gb / 1024) + " TB" : m.storage_gb + " GB"));
-      if (cpuRank(l) < num(m.cpu_rank)) reasons.push("İşlemci seviyesi ≥ " + m.cpu_rank);
+      if (num(l.storage_gb) < num(m.storage_gb)) reasons.push("SSD ≥ " + (m.storage_gb >= 1024 ? fmtDec(m.storage_gb / 1024) + " TB" : m.storage_gb + " GB"));
+      if (cpuRank(l) < num(m.cpu_rank)) reasons.push(t("min_cpu") + m.cpu_rank);
       const gtype = (l.gpu && l.gpu.type) || "";
-      if (m.gpu_type === "dedicated" && gtype !== "harici") reasons.push("Harici GPU");
-      if (m.gpu_type === "integrated" && gtype !== "dahili") reasons.push("Dahili GPU");
-      if (num(l.gpu && l.gpu.vram_gb) < num(m.gpu_vram_gb)) reasons.push("GPU belleği ≥ " + m.gpu_vram_gb + " GB");
-      if (m.panel && m.panel !== "any" && l.panel !== m.panel) reasons.push(m.panel + " ekran");
-      if (num(l.battery_wh) < num(m.battery_wh)) reasons.push("Batarya ≥ " + m.battery_wh + " Wh");
-      if (m.weight_kg_max != null && l.weight_kg != null && num(l.weight_kg) > num(m.weight_kg_max)) reasons.push("Ağırlık ≤ " + nf1.format(m.weight_kg_max) + " kg");
-      if (m.screen_in != null && num(l.screen_in) < num(m.screen_in)) reasons.push("Ekran ≥ " + m.screen_in + '"');
+      if (m.gpu_type === "dedicated" && gtype !== "harici") reasons.push(t("gpu_dedicated"));
+      if (m.gpu_type === "integrated" && gtype !== "dahili") reasons.push(t("gpu_integrated_short"));
+      if (num(l.gpu && l.gpu.vram_gb) < num(m.gpu_vram_gb)) reasons.push(t("min_vram") + m.gpu_vram_gb + " GB");
+      if (m.panel && m.panel !== "any" && l.panel !== m.panel) reasons.push(m.panel + t("min_panel_suffix"));
+      if (num(l.battery_wh) < num(m.battery_wh)) reasons.push(t("min_battery") + m.battery_wh + " Wh");
+      if (m.weight_kg_max != null && l.weight_kg != null && num(l.weight_kg) > num(m.weight_kg_max)) reasons.push(t("min_weight") + fmtDec(m.weight_kg_max) + " kg");
+      if (m.screen_in != null && num(l.screen_in) < num(m.screen_in)) reasons.push(t("min_screen") + m.screen_in + '"');
     }
 
     // Kullanıcı filtreleri (Katman A) her zaman kesin: "yakın kaçan" değil.
@@ -282,8 +299,8 @@
   }
 
   function updatePriceLabels() {
-    dom.priceMinLabel.textContent = nf.format(state.priceMin) + " TL";
-    dom.priceMaxLabel.textContent = nf.format(state.priceMax) + " TL";
+    dom.priceMinLabel.textContent = fmtInt(state.priceMin) + " TL";
+    dom.priceMaxLabel.textContent = fmtInt(state.priceMax) + " TL";
     const span = Math.max(state.priceHi - state.priceLo, 1);
     const lo = clamp((state.priceMin - state.priceLo) / span * 100, 0, 100);
     const hi = clamp((state.priceMax - state.priceLo) / span * 100, 0, 100);
@@ -292,19 +309,21 @@
   }
 
   function buildPricePresets() {
+    dom.pricePresets.textContent = "";
+    const k = t("preset_k");
     const ranges = [
-      [20000, 40000, "20–40 bin"],
-      [40000, 70000, "40–70 bin"],
-      [70000, 100000, "70–100 bin"],
-      [100000, 150000, "100–150 bin"],
-      [150000, 300000, "150–300 bin"],
-      [state.priceLo, state.priceHi, "Tümü"]
+      [20000, 40000, "20–40" + (k === "k" ? "k" : " " + k)],
+      [40000, 70000, "40–70" + (k === "k" ? "k" : " " + k)],
+      [70000, 100000, "70–100" + (k === "k" ? "k" : " " + k)],
+      [100000, 150000, "100–150" + (k === "k" ? "k" : " " + k)],
+      [150000, 300000, "150–300" + (k === "k" ? "k" : " " + k)],
+      [state.priceLo, state.priceHi, t("preset_all")]
     ];
     ranges.forEach(function (r) {
       if (r[1] < state.priceLo || r[0] > state.priceHi) return;
       const b = el("button", "chip chip-price", r[2]);
       b.type = "button";
-      b.setAttribute("aria-pressed", "false");
+      b.setAttribute("aria-pressed", String(state.priceMin === Math.max(state.priceLo, r[0]) && state.priceMax === Math.min(state.priceHi, r[1])));
       b.addEventListener("click", function () {
         state.priceMin = Math.max(state.priceLo, r[0]);
         state.priceMax = Math.min(state.priceHi, r[1]);
@@ -318,31 +337,38 @@
     });
   }
 
-  function buildDepartments() {
+  function buildDepartments(preserveSelection) {
+    const prev = preserveSelection ? state.deptId : (DEPTS.length ? DEPTS[0].id : "");
+    dom.department.textContent = "";
+    const noneOpt = el("option", null, t("dept_none"));
+    noneOpt.value = "";
+    dom.department.appendChild(noneOpt);
     DEPTS.forEach(function (d) {
-      const opt = el("option", null, d.name);
+      const name = window.I18N ? window.I18N.deptName(d) : d.name;
+      const opt = el("option", null, name);
       opt.value = d.id;
       dom.department.appendChild(opt);
     });
-    state.deptId = DEPTS.length ? DEPTS[0].id : "";
+    state.deptId = prev;
     dom.department.value = state.deptId;
-    buildPrograms();
+    buildPrograms(preserveSelection);
   }
 
-  function buildPrograms() {
+  function buildPrograms(keepSelected) {
     dom.programList.textContent = "";
-    state.programs.clear();
+    if (!keepSelected) state.programs.clear();
     const dept = DEPTS.find(function (d) { return d.id === state.deptId; });
     if (!dept) {
-      dom.programList.appendChild(el("p", "hint", "Önce bir bölüm seç."));
+      dom.programList.appendChild(el("p", "hint", t("programs_pick_dept")));
       return;
     }
     (dept.programs || []).forEach(function (p) {
-      const b = el("button", "chip", p.name);
+      const label = window.I18N ? window.I18N.progName(dept.id, p) : p.name;
+      const b = el("button", "chip", label);
       b.type = "button";
       b.dataset.id = p.id;
-      b.setAttribute("aria-pressed", "false");
-      if (p.min) b.title = "Seçilirse asgari şartlar yükselir";
+      b.setAttribute("aria-pressed", String(state.programs.has(p.id)));
+      if (p.min) b.title = t("programs_title");
       dom.programList.appendChild(b);
     });
   }
@@ -387,7 +413,7 @@
       label.appendChild(el("span", null, o.label));
       container.appendChild(label);
     });
-    if (countEl) countEl.textContent = options.length + " seçenek";
+    if (countEl) countEl.textContent = options.length + " " + t("options_count");
     if (searchInput) {
       searchInput.addEventListener("input", function () {
         const q = searchInput.value.trim().toLocaleLowerCase("tr");
@@ -419,27 +445,30 @@
   }
 
   const SLIDER_CONFIGS = [
-    { key: "ram", label: "RAM (en az)", min: 0, max: 96, step: 4,
-      fmt: function (v) { return v ? v + " GB" : "Farketmez"; } },
-    { key: "storage", label: "SSD (en az)", min: 0, max: 8192, step: 256,
-      fmt: function (v) { return v >= 1024 ? nf1.format(v / 1024) + " TB" : (v ? v + " GB" : "Farketmez"); } },
-    { key: "vram", label: "GPU belleği (en az)", min: 0, max: 24, step: 2,
-      fmt: function (v) { return v ? v + " GB" : "Farketmez"; } },
-    { key: "gpuWatt", label: "GPU gücü (en az)", min: 0, max: 180, step: 5,
-      fmt: function (v) { return v ? v + " W" : "Farketmez"; } },
-    { key: "battery", label: "Batarya (en az)", min: 0, max: 100, step: 5,
-      fmt: function (v) { return v ? v + " Wh" : "Farketmez"; } },
-    { key: "weight", label: "Ağırlık (en fazla)", min: 1, max: 5, step: 0.1,
-      fmt: function (v) { return v >= 5 ? "Farketmez" : "≤ " + nf1.format(v) + " kg"; } },
-    { key: "screen", label: "Ekran (en az)", min: 0, max: 18, step: 0.5,
-      fmt: function (v) { return v ? nf1.format(v) + '"' : "Farketmez"; } }
+    { key: "ram", labelKey: "sl_ram", min: 0, max: 96, step: 4,
+      fmt: function (v) { return v ? v + " GB" : t("any_label"); } },
+    { key: "storage", labelKey: "sl_storage", min: 0, max: 8192, step: 256,
+      fmt: function (v) { return v >= 1024 ? fmtDec(v / 1024) + " TB" : (v ? v + " GB" : t("any_label")); } },
+    { key: "vram", labelKey: "sl_vram", min: 0, max: 24, step: 2,
+      fmt: function (v) { return v ? v + " GB" : t("any_label"); } },
+    { key: "gpuWatt", labelKey: "sl_gpuWatt", min: 0, max: 180, step: 5,
+      fmt: function (v) { return v ? v + " W" : t("any_label"); } },
+    { key: "battery", labelKey: "sl_battery", min: 0, max: 100, step: 5,
+      fmt: function (v) { return v ? v + " Wh" : t("any_label"); } },
+    { key: "weight", labelKey: "sl_weight", min: 1, max: 5, step: 0.1,
+      fmt: function (v) { return v >= 5 ? t("any_label") : "≤ " + fmtDec(v) + " kg"; } },
+    { key: "screen", labelKey: "sl_screen", min: 0, max: 18, step: 0.5,
+      fmt: function (v) { return v ? fmtDec(v) + '"' : t("any_label"); } }
   ];
 
   function buildSliders() {
+    dom.sliderFilters.textContent = "";
+    dom.sliderLabels = {};
     SLIDER_CONFIGS.forEach(function (cfg) {
       const wrap = el("div", "slider-field");
       const head = el("div", "slider-head");
-      head.appendChild(el("label", null, cfg.label));
+      const lbl = el("label", null, t(cfg.labelKey));
+      head.appendChild(lbl);
       const value = el("span", "slider-value", cfg.fmt(state[cfg.key]));
       head.appendChild(value);
       wrap.appendChild(head);
@@ -449,7 +478,7 @@
       input.max = String(cfg.max);
       input.step = String(cfg.step);
       input.value = String(state[cfg.key]);
-      input.setAttribute("aria-label", cfg.label);
+      input.setAttribute("aria-label", t(cfg.labelKey));
       input.addEventListener("input", function () {
         state[cfg.key] = Number(input.value);
         value.textContent = cfg.fmt(state[cfg.key]);
@@ -459,46 +488,57 @@
       dom.sliderFilters.appendChild(wrap);
       state.sliders[cfg.key] = input;
       dom.sliderValues[cfg.key] = value;
+      dom.sliderLabels[cfg.key] = lbl;
+    });
+  }
+
+  function refreshSliderLocale() {
+    SLIDER_CONFIGS.forEach(function (cfg) {
+      if (dom.sliderLabels && dom.sliderLabels[cfg.key]) {
+        dom.sliderLabels[cfg.key].textContent = t(cfg.labelKey);
+      }
+      if (state.sliders[cfg.key]) {
+        state.sliders[cfg.key].setAttribute("aria-label", t(cfg.labelKey));
+      }
+      if (dom.sliderValues[cfg.key]) {
+        dom.sliderValues[cfg.key].textContent = cfg.fmt(state[cfg.key]);
+      }
     });
   }
 
   function renderMinSummary(eff) {
     dom.minSummary.textContent = "";
     if (!eff) {
-      dom.minSummary.appendChild(el("p", "hint", "Bölüm seçilmedi; sadece kendi filtrelerin uygulanıyor."));
+      dom.minSummary.appendChild(el("p", "hint", t("min_none")));
       return;
     }
-    dom.minSummary.appendChild(el("span", "min-title", "Bölümün asgari şartları"));
+    dom.minSummary.appendChild(el("span", "min-title", t("min_title")));
     const m = eff.min;
     const items = [
       "RAM ≥ " + m.ram_gb + " GB",
-      "SSD ≥ " + (m.storage_gb >= 1024 ? nf1.format(m.storage_gb / 1024) + " TB" : m.storage_gb + " GB"),
-      "İşlemci seviyesi ≥ " + m.cpu_rank,
-      (m.gpu_type === "dedicated" ? "Harici GPU şart" : (m.gpu_type === "integrated" ? "Dahili GPU" : "Harici GPU şart değil")),
-      m.gpu_vram_gb ? "GPU belleği ≥ " + m.gpu_vram_gb + " GB" : null,
-      m.panel && m.panel !== "any" ? m.panel + " ekran" : "Panel: farketmez",
-      "Batarya ≥ " + m.battery_wh + " Wh",
-      m.weight_kg_max != null ? "Ağırlık ≤ " + nf1.format(m.weight_kg_max) + " kg" : "Ağırlık sınırı yok",
-      m.screen_in != null ? 'Ekran ≥ ' + m.screen_in + '"' : null
+      "SSD ≥ " + (m.storage_gb >= 1024 ? fmtDec(m.storage_gb / 1024) + " TB" : m.storage_gb + " GB"),
+      t("min_cpu") + m.cpu_rank,
+      (m.gpu_type === "dedicated" ? t("min_gpu_req") : (m.gpu_type === "integrated" ? t("min_gpu_int") : t("min_gpu_opt"))),
+      m.gpu_vram_gb ? t("min_vram") + m.gpu_vram_gb + " GB" : null,
+      m.panel && m.panel !== "any" ? m.panel + t("min_panel_suffix") : t("min_panel_any"),
+      t("min_battery") + m.battery_wh + " Wh",
+      m.weight_kg_max != null ? t("min_weight") + fmtDec(m.weight_kg_max) + " kg" : t("min_weight_none"),
+      m.screen_in != null ? t("min_screen") + m.screen_in + '"' : null
     ];
-    items.filter(Boolean).forEach(function (t) { dom.minSummary.appendChild(el("div", "min-item", t)); });
-    dom.minSummary.appendChild(el("p", "hint", "Bunlar aşağı indirilemez. Program seçerek veya başka bölüme geçerek değiştirebilirsin."));
+    items.filter(Boolean).forEach(function (itemText) { dom.minSummary.appendChild(el("div", "min-item", itemText)); });
+    dom.minSummary.appendChild(el("p", "hint", t("min_note")));
   }
 
   /* ------------------- Kartlar ------------------- */
-  const TAG_LABELS = {
-    yazilim_ai: "Yazılım / AI",
-    veri_bilimi: "Veri Bilimi",
-    muhendislik_cad: "CAD / Mühendislik",
-    tasarim_medya: "Tasarım / Medya",
-    ofis_ogrenci: "Ofis / Öğrenci",
-    arastirma_hesap: "Araştırma / Hesaplama",
-    ai_pc: "AI PC"
-  };
+  function tagLabel(key) {
+    const k = "tag_" + key;
+    const v = t(k);
+    return v === k ? null : v;
+  }
 
   function gbText(gb) {
     const n = num(gb, 0);
-    return n >= 1024 ? nf1.format(n / 1024) + " TB" : nf.format(n) + " GB";
+    return n >= 1024 ? fmtDec(n / 1024) + " TB" : fmtInt(n) + " GB";
   }
 
   function spec(label, value, title) {
@@ -558,53 +598,54 @@
     const cpu = l.cpu || {};
     const gpu = l.gpu || {};
 
-    box.appendChild(detailGroup("İşlemci", [
-      ["Model", detailValue(cpu.raw)],
-      ["Aile", detailValue(cpu.family)],
-      ["Segment", detailValue(cpu.tier)],
-      ["Nesil", detailValue(cpu.gen_label)],
-      ["Seri", detailValue(cpu.series)],
-      ["NPU", cpu.npu_tops ? cpu.npu_tops + " TOPS" : "—"]
+    box.appendChild(detailGroup(t("dg_cpu"), [
+      [t("dl_model"), detailValue(cpu.raw)],
+      [t("dl_family"), detailValue(cpu.family)],
+      [t("dl_tier"), detailValue(cpu.tier)],
+      [t("dl_gen"), detailValue(cpu.gen_label)],
+      [t("dl_series"), detailValue(cpu.series)],
+      [t("dl_npu"), cpu.npu_tops ? cpu.npu_tops + " TOPS" : "—"]
     ]));
-    const igpuRow = l.igpu && l.igpu !== gpu.model ? ["Dahili GPU", l.igpu] : null;
-    box.appendChild(detailGroup("Grafik", [
-      ["GPU", detailValue(gpu.model || l.igpu)],
-      ["Tür", gpu.type === "harici" ? "Harici" : (gpu.type === "dahili" ? "Dahili" : detailValue(gpu.type))],
-      ["Bellek", gpu.vram_gb ? gpu.vram_gb + " GB" : "—"],
-      ["Güç (TDP)", gpu.tdp_w ? gpu.tdp_w + " W" : "—"]
+    const igpuRow = l.igpu && l.igpu !== gpu.model ? [t("dl_igpu"), l.igpu] : null;
+    box.appendChild(detailGroup(t("dg_gpu"), [
+      [t("dl_gpu"), detailValue(gpu.model || l.igpu)],
+      [t("dl_type"), gpu.type === "harici" ? t("gpu_dedicated_short") : (gpu.type === "dahili" ? t("gpu_integrated_short") : detailValue(gpu.type))],
+      [t("dl_vram"), gpu.vram_gb ? gpu.vram_gb + " GB" : "—"],
+      [t("dl_tdp"), gpu.tdp_w ? gpu.tdp_w + " W" : "—"]
     ].concat(igpuRow ? [igpuRow] : [])));
-    box.appendChild(detailGroup("Bellek ve depolama", [
-      ["RAM", l.ram_gb ? l.ram_gb + " GB" : "—"],
-      ["RAM türü", detailValue(l.ram_type)],
-      ["En fazla RAM", l.ram_max_gb ? nf1.format(l.ram_max_gb) + " GB" : "—"],
-      ["SSD", gbText(l.storage_gb)],
-      ["SSD türü", detailValue(l.storage_type)]
+    box.appendChild(detailGroup(t("dg_mem"), [
+      [t("dl_ram"), l.ram_gb ? l.ram_gb + " GB" : "—"],
+      [t("dl_ram_type"), detailValue(l.ram_type)],
+      [t("dl_ram_max"), l.ram_max_gb ? fmtDec(l.ram_max_gb) + " GB" : "—"],
+      [t("dl_ssd"), gbText(l.storage_gb)],
+      [t("dl_ssd_type"), detailValue(l.storage_type)]
     ]));
-    box.appendChild(detailGroup("Ekran", [
-      ["Panel", detailValue(l.panel)],
-      ["Boyut", l.screen_in ? nf1.format(l.screen_in) + '"' : "—"],
-      ["Çözünürlük", detailValue(l.resolution)],
-      ["Format", detailValue(l.res_format)],
-      ["Yenileme", l.refresh_hz ? nf1.format(l.refresh_hz) + " Hz" : "—"],
-      ["Parlaklık", l.brightness_nit ? l.brightness_nit + " nit" : "—"],
-      ["Dokunmatik", l.touch ? "Evet" : "Hayır"],
-      ["Mat", l.matte ? "Evet" : "Hayır"]
+    box.appendChild(detailGroup(t("dg_screen"), [
+      [t("dl_panel"), detailValue(l.panel)],
+      [t("dl_size"), l.screen_in ? fmtDec(l.screen_in) + '"' : "—"],
+      [t("dl_res"), detailValue(l.resolution)],
+      [t("dl_format"), detailValue(l.res_format)],
+      [t("dl_refresh"), l.refresh_hz ? fmtDec(l.refresh_hz) + " Hz" : "—"],
+      [t("dl_bright"), l.brightness_nit ? l.brightness_nit + " nit" : "—"],
+      [t("dl_touch"), l.touch ? t("yes") : t("no")],
+      [t("dl_matte"), l.matte ? t("yes") : t("no")]
     ]));
-    box.appendChild(detailGroup("Gövde ve diğer", [
-      ["Batarya", l.battery_wh ? nf1.format(l.battery_wh) + " Wh" : "—"],
-      ["Ağırlık", l.weight_kg != null ? nf1.format(l.weight_kg) + " kg" : "—"],
-      ["Kalınlık", l.thickness_mm ? nf1.format(l.thickness_mm) + " mm" : "—"],
-      ["İşletim sistemi", detailValue(l.os)],
-      ["Kullanım amacı", detailValue(l.purpose)],
-      ["Kaynak", l.source === "epey" ? "epey.com" : "akakçe.com"],
-      ["Kayıt", detailValue(l.id)]
+    box.appendChild(detailGroup(t("dg_body"), [
+      [t("dl_battery"), l.battery_wh ? fmtDec(l.battery_wh) + " Wh" : "—"],
+      [t("dl_weight"), l.weight_kg != null ? fmtDec(l.weight_kg) + " kg" : "—"],
+      [t("dl_thick"), l.thickness_mm ? fmtDec(l.thickness_mm) + " mm" : "—"],
+      [t("dl_os"), detailValue(l.os)],
+      [t("dl_purpose"), detailValue(l.purpose)],
+      [t("dl_source"), l.source === "epey" ? "epey.com" : "akakçe.com"],
+      [t("dl_record"), detailValue(l.id)]
     ]));
     if ((l.tags || []).length) {
       const group = el("div", "detail-group");
-      group.appendChild(el("h4", null, "Etiketler"));
+      group.appendChild(el("h4", null, t("dg_tags")));
       const tags = el("div", "detail-tags");
-      l.tags.forEach(function (t) {
-        if (TAG_LABELS[t]) tags.appendChild(el("span", "badge", TAG_LABELS[t]));
+      l.tags.forEach(function (tg) {
+        const lbl = tagLabel(tg);
+        if (lbl) tags.appendChild(el("span", "badge", lbl));
       });
       group.appendChild(tags);
       box.appendChild(group);
@@ -622,16 +663,17 @@
     const badges = el("div", "badge-row");
     badges.appendChild(el("span", "badge brand", l.brand || "—"));
     badges.appendChild(el("span", "badge source", l.source === "epey" ? "epey" : "akakçe"));
-    (l.tags || []).slice(0, 2).forEach(function (t) {
-      if (TAG_LABELS[t]) badges.appendChild(el("span", "badge", TAG_LABELS[t]));
+    (l.tags || []).slice(0, 2).forEach(function (tg) {
+      const lbl = tagLabel(tg);
+      if (lbl) badges.appendChild(el("span", "badge", lbl));
     });
     info.appendChild(badges);
 
-    const h = el("h3", null, l.name || "İsimsiz model");
+    const h = el("h3", null, l.name || t("unnamed_model"));
     h.title = l.name || "";
     info.appendChild(h);
 
-    if (result.near) info.appendChild(el("div", "near-note", "Eksik: " + result.reasons.join(", ")));
+    if (result.near) info.appendChild(el("div", "near-note", t("near_missing") + result.reasons.join(", ")));
     main.appendChild(info);
     card.appendChild(main);
 
@@ -645,14 +687,14 @@
     const gpu = (l.gpu && l.gpu.model) || l.igpu || "—";
     const gpuText = gpu + (l.gpu && l.gpu.tdp_w ? " · " + l.gpu.tdp_w + " W" : "");
     grid.appendChild(spec("GPU", gpuText, gpuText));
-    grid.appendChild(spec("Ekran", (num(l.screen_in) ? nf1.format(l.screen_in) + '"' : "—") + (l.panel ? " " + l.panel : "")));
-    grid.appendChild(spec("Pil/Ağırlık", num(l.battery_wh) + " Wh · " + (l.weight_kg != null ? nf1.format(l.weight_kg) + " kg" : "—")));
+    grid.appendChild(spec(t("spec_screen"), (num(l.screen_in) ? fmtDec(l.screen_in) + '"' : "—") + (l.panel ? " " + l.panel : "")));
+    grid.appendChild(spec(t("spec_battery_weight"), (l.battery_wh ? fmtDec(l.battery_wh) + " Wh" : "—") + " · " + (l.weight_kg != null ? fmtDec(l.weight_kg) + " kg" : "—")));
     specs.appendChild(grid);
     card.appendChild(specs);
 
     // Sağ: skor, fiyat, mağaza bağlantısı
     const side = el("div", "card-side");
-    side.appendChild(el("span", "score-label", "Derslere uygunluk"));
+    side.appendChild(el("span", "score-label", t("score_label")));
     const scoreRow = el("div", "score-row");
     const track = el("div", "score-track");
     const fill = el("div", "score-fill");
@@ -663,11 +705,11 @@
     side.appendChild(scoreRow);
 
     const bottom = el("div", "card-bottom");
-    const price = el("div", "price", nf.format(num(l.price_try)));
+    const price = el("div", "price", fmtInt(num(l.price_try)));
     price.appendChild(el("small", null, "TL"));
     bottom.appendChild(price);
     if (l.url && /^https?:\/\//i.test(l.url)) {
-      const link = el("a", "store-link", "Mağazada gör ↗");
+      const link = el("a", "store-link", t("store_link"));
       link.href = l.url;
       link.target = "_blank";
       link.rel = "noopener noreferrer";
@@ -675,7 +717,7 @@
     }
     side.appendChild(bottom);
 
-    const expand = el("button", "expand-btn", "Tüm özellikler ▾");
+    const expand = el("button", "expand-btn", t("expand_more"));
     expand.type = "button";
     expand.setAttribute("aria-expanded", "false");
     const details = buildDetails(l);
@@ -683,14 +725,15 @@
       const wasOpen = !details.hidden;
       details.hidden = wasOpen;
       expand.setAttribute("aria-expanded", String(!wasOpen));
-      expand.textContent = wasOpen ? "Tüm özellikler ▾" : "Detayları gizle ▴";
+      expand.textContent = wasOpen ? t("expand_more") : t("expand_less");
     });
     side.appendChild(expand);
 
-    const compare = el("button", "compare-btn", state.compare.some(function (x) { return x.id === l.id; }) ? "✓ Ekli" : "+ Karşılaştır");
+    const inCompare = state.compare.some(function (x) { return x.id === l.id; });
+    const compare = el("button", "compare-btn", inCompare ? t("compare_added") : t("compare_add"));
     compare.type = "button";
     compare.dataset.compareId = l.id;
-    compare.setAttribute("aria-pressed", String(state.compare.some(function (x) { return x.id === l.id; })));
+    compare.setAttribute("aria-pressed", String(inCompare));
     compare.addEventListener("click", function () { toggleCompare(l); });
     side.appendChild(compare);
     card.appendChild(side);
@@ -699,35 +742,47 @@
   }
 
   /* ------------------- Karşılaştırma ------------------- */
-  const CMP_ROWS = [
-    { label: "Fiyat", get: function (l) { return num(l.price_try); }, fmt: function (v) { return nf.format(v) + " TL"; }, better: "low" },
-    { label: "RAM", get: function (l) { return num(l.ram_gb); }, fmt: function (v) { return v + " GB"; }, better: "high" },
-    { label: "SSD", get: function (l) { return num(l.storage_gb); }, fmt: function (v) { return gbText(v); }, better: "high" },
-    { label: "İşlemci seviyesi", get: cpuRank, fmt: function (v) { return nf1.format(v); }, better: "high" },
-    { label: "GPU belleği", get: function (l) { return num(l.gpu && l.gpu.vram_gb); }, fmt: function (v) { return v ? v + " GB" : "—"; }, better: "high" },
-    { label: "GPU gücü", get: function (l) { return num(l.gpu && l.gpu.tdp_w); }, fmt: function (v) { return v ? v + " W" : "—"; }, better: "high" },
-    { label: "Batarya", get: function (l) { return num(l.battery_wh); }, fmt: function (v) { return v ? nf1.format(v) + " Wh" : "—"; }, better: "high" },
-    { label: "Ağırlık", get: function (l) { return l.weight_kg != null ? num(l.weight_kg) : null; }, fmt: function (v) { return v ? nf1.format(v) + " kg" : "—"; }, better: "low" },
-    { label: "Ekran", get: function (l) { return num(l.screen_in); }, fmt: function (v) { return v ? nf1.format(v) + '"' : "—"; }, better: "high" },
-    { label: "Yenileme", get: function (l) { return num(l.refresh_hz); }, fmt: function (v) { return v ? nf1.format(v) + " Hz" : "—"; }, better: "high" },
-    { label: "Parlaklık", get: function (l) { return num(l.brightness_nit); }, fmt: function (v) { return v ? v + " nit" : "—"; }, better: "high" },
-    { label: "İşlemci", get: function (l) { return (l.cpu && l.cpu.raw) || "—"; }, fmt: function (v) { return v; }, better: null },
-    { label: "GPU", get: function (l) { return (l.gpu && l.gpu.model) || "—"; }, fmt: function (v) { return v; }, better: null },
-    { label: "Panel", get: function (l) { return l.panel || "—"; }, fmt: function (v) { return v; }, better: null }
-  ];
+  function getCompareRows(eff) {
+    return [
+      { label: t("cmp_score"), get: function (l) { return scoreFor(l, eff); }, fmt: function (v) { return v + "/100"; }, better: "high" },
+      { label: t("cmp_price"), get: function (l) { return optNum(l.price_try); }, fmt: function (v) { return fmtInt(v) + " TL"; }, better: "low" },
+      { label: t("cmp_ram"), get: function (l) { return optNum(l.ram_gb); }, fmt: function (v) { return v + " GB"; }, better: "high" },
+      { label: t("cmp_ssd"), get: function (l) { return optNum(l.storage_gb); }, fmt: function (v) { return gbText(v); }, better: "high" },
+      { label: t("cmp_cpu_rank"), get: cpuRank, fmt: function (v) { return fmtDec(v); }, better: "high" },
+      { label: t("cmp_vram"), get: function (l) { return optNum(l.gpu && l.gpu.vram_gb); }, fmt: function (v) { return v + " GB"; }, better: "high" },
+      { label: t("cmp_tdp"), get: function (l) { return optNum(l.gpu && l.gpu.tdp_w); }, fmt: function (v) { return v + " W"; }, better: "high" },
+      { label: t("cmp_gpu_type"), get: function (l) {
+          const g = (l.gpu && l.gpu.type) || "";
+          return g === "harici" ? t("gpu_dedicated_short") : (g === "dahili" ? t("gpu_integrated_short") : null);
+        }, fmt: function (v) { return v; }, better: null },
+      { label: t("cmp_battery"), get: function (l) { return optNum(l.battery_wh); }, fmt: function (v) { return fmtDec(v) + " Wh"; }, better: "high" },
+      { label: t("cmp_weight"), get: function (l) { return optNum(l.weight_kg); }, fmt: function (v) { return fmtDec(v) + " kg"; }, better: "low" },
+      { label: t("cmp_screen"), get: function (l) { return optNum(l.screen_in); }, fmt: function (v) { return fmtDec(v) + '"'; }, better: "high" },
+      { label: t("cmp_refresh"), get: function (l) { return optNum(l.refresh_hz); }, fmt: function (v) { return fmtDec(v) + " Hz"; }, better: "high" },
+      { label: t("cmp_bright"), get: function (l) { return optNum(l.brightness_nit); }, fmt: function (v) { return v + " nit"; }, better: "high" },
+      { label: t("cmp_cpu"), get: function (l) { return (l.cpu && l.cpu.raw) || null; }, fmt: function (v) { return v; }, better: null },
+      { label: t("cmp_gpu"), get: function (l) { return (l.gpu && l.gpu.model) || l.igpu || null; }, fmt: function (v) { return v; }, better: null },
+      { label: t("cmp_panel"), get: function (l) { return l.panel || null; }, fmt: function (v) { return v; }, better: null }
+    ];
+  }
 
   function updateCompareBar() {
-    dom.compareBar.hidden = state.compare.length === 0;
+    const hasItems = state.compare.length > 0;
+    dom.compareBar.hidden = !hasItems;
+    document.body.classList.toggle("has-compare-bar", hasItems);
     dom.compareCount.textContent = state.compare.length + " / 2";
     dom.compareNames.textContent = "";
     state.compare.forEach(function (l) {
-      dom.compareNames.appendChild(el("span", "compare-name", (l.brand || "") + " " + (l.series || l.name || "")));
+      const title = formatLaptopTitle(l, true);
+      const pill = el("span", "compare-name", title);
+      pill.title = title;
+      dom.compareNames.appendChild(pill);
     });
     dom.compareOpen.disabled = state.compare.length !== 2;
     Array.from(dom.cards.querySelectorAll("[data-compare-id]")).forEach(function (btn) {
       const on = state.compare.some(function (x) { return x.id === btn.dataset.compareId; });
       btn.setAttribute("aria-pressed", String(on));
-      btn.textContent = on ? "✓ Ekli" : "+ Karşılaştır";
+      btn.textContent = on ? t("compare_added") : t("compare_add");
     });
   }
 
@@ -735,7 +790,7 @@
     const idx = state.compare.findIndex(function (x) { return x.id === l.id; });
     if (idx >= 0) state.compare.splice(idx, 1);
     else {
-      if (state.compare.length >= 2) { toast("En fazla 2 laptop karşılaştırabilirsin."); return; }
+      if (state.compare.length >= 2) { toast(t("compare_max_toast")); return; }
       state.compare.push(l);
     }
     updateCompareBar();
@@ -743,18 +798,27 @@
 
   function buildCompareTable() {
     const a = state.compare[0], b = state.compare[1];
+    if (!a || !b) return;
+    const eff = effectiveMinimums();
     dom.cmpTable.textContent = "";
     const table = el("table", "cmp-table");
+    const colgroup = document.createElement("colgroup");
+    colgroup.appendChild(el("col", "cmp-col-label"));
+    colgroup.appendChild(el("col", "cmp-col-item"));
+    colgroup.appendChild(el("col", "cmp-col-item"));
+    table.appendChild(colgroup);
+
     const head = el("tr");
-    head.appendChild(el("th", null, "Özellik"));
+    head.appendChild(el("th", null, t("compare_feature")));
     [a, b].forEach(function (l) {
-      const th = el("th", null, (l.brand || "") + " " + (l.name || ""));
-      th.title = l.name || "";
+      const fullTitle = formatLaptopTitle(l, false);
+      const th = el("th", null, fullTitle);
+      th.title = fullTitle;
       head.appendChild(th);
     });
     const thead = el("thead"); thead.appendChild(head); table.appendChild(thead);
     const tbody = el("tbody");
-    CMP_ROWS.forEach(function (row) {
+    getCompareRows(eff).forEach(function (row) {
       const va = row.get(a), vb = row.get(b);
       const tr = el("tr");
       tr.appendChild(el("td", "cmp-label", row.label));
@@ -766,13 +830,14 @@
       }
       [[va, clsA], [vb, clsB]].forEach(function (pair) {
         const v = pair[0];
-        tr.appendChild(el("td", "cmp-value " + pair[1], (v === null || v === undefined || v === "") ? "—" : row.fmt(v)));
+        const cls = pair[1] ? "cmp-value " + pair[1] : "cmp-value";
+        tr.appendChild(el("td", cls, (v === null || v === undefined || v === "") ? "—" : row.fmt(v)));
       });
       tbody.appendChild(tr);
     });
     table.appendChild(tbody);
     dom.cmpTable.appendChild(table);
-    dom.cmpHint.textContent = "Yeşil = bu özellikte üstün, kırmızı = geride, renksiz = eşit veya karşılaştırılamıyor. Fiyat ve ağırlıkta düşük değer iyidir.";
+    dom.cmpHint.textContent = t("compare_hint");
   }
 
   function openCompare() {
@@ -781,11 +846,14 @@
     dom.cmpBackdrop.hidden = false;
     dom.cmpModal.hidden = false;
     document.body.classList.add("modal-open");
+    dom.cmpClose.focus();
   }
   function closeCompare() {
+    const wasOpen = !dom.cmpModal.hidden;
     dom.cmpBackdrop.hidden = true;
     dom.cmpModal.hidden = true;
     document.body.classList.remove("modal-open");
+    if (wasOpen && dom.compareOpen && !dom.compareOpen.disabled) dom.compareOpen.focus();
   }
 
   /* ------------------- Ana render ------------------- */
@@ -821,10 +889,10 @@
       dom.cards.appendChild(buildCard(x.laptop, x.result, x.score));
     });
 
-    const more = ordered.length > 120 ? " (ilk 120'si gösteriliyor)" : "";
+    const more = ordered.length > 120 ? t("summary_more_prefix") : "";
     dom.summary.textContent = ordered.length
-      ? nf.format(ordered.length) + " laptop" + more + " · " + nf.format(exact) + " tam uygun · " + nf.format(near) + " yakın kaçan"
-      : "Filtrelere uyan laptop yok";
+      ? fmtInt(ordered.length) + " " + t("summary_laptop") + more + " · " + fmtInt(exact) + " " + t("summary_exact") + " · " + fmtInt(near) + " " + t("summary_near")
+      : t("summary_none");
     dom.empty.hidden = ordered.length !== 0;
     dom.cards.hidden = ordered.length === 0;
     updateActiveCount();
@@ -934,7 +1002,7 @@
       });
       markPreset(null);
       render();
-      toast("Filtreler sıfırlandı (bölüm seçimin kaldı).");
+      toast(t("reset_toast"));
     }
     dom.reset.addEventListener("click", reset);
     dom.emptyReset.addEventListener("click", reset);
@@ -968,7 +1036,8 @@
   function toast(msg) {
     dom.toast.textContent = msg;
     dom.toast.hidden = false;
-    window.setTimeout(function () { dom.toast.hidden = true; }, 2200);
+    if (toastTimer) window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(function () { dom.toast.hidden = true; toastTimer = null; }, 2200);
   }
 
   /* ------------------- Başlatma ------------------- */
@@ -1029,7 +1098,7 @@
       state.catalog = await res.json();
       if (!Array.isArray(state.catalog) || !state.catalog.length) throw new Error("Boş katalog");
     } catch (err) {
-      dom.summary.textContent = "Veri yüklenemedi: " + err.message + ". Dosyayı doğrudan çift tıklayarak açmayın; klasörde `python3 -m http.server 8000` çalıştırıp http://localhost:8000 adresine gidin.";
+      dom.summary.textContent = t("load_error_prefix") + err.message + t("load_error_suffix");
       dom.empty.hidden = true;
       return;
     }
@@ -1040,7 +1109,7 @@
       if (imgRes.ok) state.images = await imgRes.json();
     } catch (e) { state.images = {}; }
 
-    $("#hero-count").textContent = nf.format(state.catalog.length);
+    $("#hero-count").textContent = fmtInt(state.catalog.length);
     setupPriceBounds();
     buildDepartments();
     buildBrands();
@@ -1048,6 +1117,16 @@
     buildModelLists();
     buildSliders();
     bind();
+    document.addEventListener("langchange", function () {
+      $("#hero-count").textContent = fmtInt(state.catalog.length);
+      buildDepartments(true);
+      buildPricePresets();
+      refreshSliderLocale();
+      if (dom.cpuModelCount) dom.cpuModelCount.textContent = dom.cpuModelList.children.length + " " + t("options_count");
+      if (dom.gpuModelCount) dom.gpuModelCount.textContent = dom.gpuModelList.children.length + " " + t("options_count");
+      render();
+      if (!dom.cmpModal.hidden) buildCompareTable();
+    });
     analytics.init();
     analytics.pageView();
     render();

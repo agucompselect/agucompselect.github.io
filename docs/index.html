@@ -4,36 +4,48 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Üniversite öğrencileri için bölüm ve bütçeye göre laptop önerileri. Veriler epey.com ve akakce.com'dan alınmıştır.">
-  <title>Dersine Uygun Laptop Rehberi</title>
+  <title data-i18n="page_title">Dersine Uygun Laptop Rehberi</title>
   <script>
-    /* Tema, CSS yüklenmeden önce uygulanır (flash olmasın). */
+    /* Tema ve dil, CSS yüklenmeden önce uygulanır (flash olmasın). */
     (function () {
       try {
         var t = localStorage.getItem("laptop-rehberi-theme");
         if (!t) t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
         document.documentElement.dataset.theme = t;
+        var l = localStorage.getItem("laptop-rehberi-lang");
+        if (l === "en" || l === "tr") document.documentElement.lang = l;
       } catch (e) {}
     })();
   </script>
   <link rel="stylesheet" href="styles.css">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💻</text></svg>">
+  <link rel="icon" type="image/svg+xml" href="logo.svg">
+  <script src="i18n.js" defer></script>
   <script src="theme.js" defer></script>
   <script src="config.js" defer></script>
   <script src="departments.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
-  <a class="skip-link" href="#sonuc-listesi">Sonuçlara geç</a>
+  <a class="skip-link" href="#sonuc-listesi" data-i18n="skip_link">Sonuçlara geç</a>
 
   <header class="site-header">
     <div class="wrap header-inner">
       <a class="brand" href="index.html">
-        <span class="brand-mark">L</span>
-        <span><strong>Laptop Rehberi</strong><small>bölümün + bütçen = doğru laptop</small></span>
+        <span class="brand-mark">
+          <img src="logo.svg" alt="AGÜ Laptop Rehberi" class="brand-logo" width="40" height="40">
+        </span>
+        <span>
+          <strong data-i18n="brand_title">Laptop Rehberi</strong>
+          <small data-i18n="brand_sub">bölümün + bütçen = doğru laptop</small>
+        </span>
       </a>
-      <nav class="header-nav" aria-label="Site menüsü">
-        <a href="#nasil-calisir">Nasıl çalışır?</a>
-        <a href="gizlilik.html">Gizlilik</a>
+      <nav class="header-nav" aria-label="Site menüsü" data-i18n-aria="nav_label">
+        <a href="#nasil-calisir" data-i18n="nav_how">Nasıl çalışır?</a>
+        <a href="gizlilik.html" data-i18n="nav_privacy">Gizlilik</a>
+        <div class="header-controls">
+          <button type="button" class="header-pill-btn lang-toggle" aria-label="Dil değiştir" aria-pressed="false">TR / EN</button>
+          <button type="button" class="header-pill-btn theme-toggle" aria-label="Koyu temaya geç" aria-pressed="false">🌙</button>
+        </div>
       </nav>
     </div>
   </header>
@@ -41,168 +53,168 @@
   <main class="wrap">
     <section class="hero">
       <div>
-        <span class="eyebrow">ÜNİVERSİTE ÖĞRENCİLERİ İÇİN</span>
-        <h1>Dersine <em>yetecek</em> laptop'ı bul, fazlasına para verme.</h1>
-        <p>Bölümünü ve kullandığın programları seç; bütçene uyan, o derslerin gereksinimlerini karşılayan laptopları sıralayalım.</p>
+        <span class="eyebrow" data-i18n="hero_eyebrow">ÜNİVERSİTE ÖĞRENCİLERİ İÇİN</span>
+        <h1><span data-i18n="hero_h1_pre">Dersine </span><em data-i18n="hero_h1_em">yetecek</em><span data-i18n="hero_h1_post"> laptop'ı bul, fazlasına para verme.</span></h1>
+        <p data-i18n="hero_p">Bölümünü ve kullandığın programları seç; bütçene uyan, o derslerin gereksinimlerini karşılayan laptopları sıralayalım.</p>
       </div>
       <div class="hero-card" aria-hidden="true">
         <span class="hero-big" id="hero-count">…</span>
-        <span>tekil konfigürasyon<br>incelendi</span>
+        <span data-i18n-html="hero_card_label">tekil konfigürasyon<br>incelendi</span>
       </div>
     </section>
 
     <details class="how" id="nasil-calisir">
-      <summary>Nasıl çalışır? (kısaca)</summary>
+      <summary data-i18n="how_summary">Nasıl çalışır? (kısaca)</summary>
       <div class="how-body">
-        <p><strong>1. Katman — Bölümün asgari şartları:</strong> Bölüm seçtiğinde RAM, SSD, işlemci, GPU ve ekran için o bölüme ait minimumlar otomatik gelir. Bunlar "bu dersleri görecek laptop" çizgisidir; aşağı indirilemez, yukarı çıkarılabilir.</p>
-        <p><strong>2. Katman — Kendi filtrelerin:</strong> Bütçe, marka, batarya, ağırlık gibi şartları sen eklemek istersin. İki katman birlikte uygulanır.</p>
-        <p><strong>Sıralama:</strong> Her laptop bölümüne göre bir "yeterlilik skoru" alır. Ayrıca fiyatına göre en iyi sıralaması da vardır. 1 kriteri kaçıranlar "yakın kaçanlar" olarak ayrı gösterilir; neden elendiği yazılır.</p>
-        <p class="how-note">Tüm filtreler senin tarayıcında çalışır. Seçimlerin hiçbir yere gönderilmez.</p>
+        <p data-i18n-html="how_p1"><strong>1. Katman — Bölümün asgari şartları:</strong> Bölüm seçtiğinde RAM, SSD, işlemci, GPU ve ekran için o bölüme ait minimumlar otomatik gelir. Bunlar "bu dersleri görecek laptop" çizgisidir; aşağı indirilemez, yukarı çıkarılabilir.</p>
+        <p data-i18n-html="how_p2"><strong>2. Katman — Kendi filtrelerin:</strong> Bütçe, marka, batarya, ağırlık gibi şartları sen eklemek istersin. İki katman birlikte uygulanır.</p>
+        <p data-i18n-html="how_p3"><strong>Sıralama:</strong> Her laptop bölümüne göre bir "yeterlilik skoru" alır. Ayrıca fiyatına göre en iyi sıralaması da vardır. 1 kriteri kaçıranlar "yakın kaçanlar" olarak ayrı gösterilir; neden elendiği yazılır.</p>
+        <p class="how-note" data-i18n="how_note">Tüm filtreler senin tarayıcında çalışır. Seçimlerin hiçbir yere gönderilmez.</p>
       </div>
     </details>
 
     <div class="mobile-toolbar">
       <button type="button" id="filter-toggle" class="btn btn-primary" aria-expanded="false" aria-controls="sidebar">
-        Filtreler <span id="active-count" class="pill">0</span>
+        <span data-i18n="mobile_filters">Filtreler</span> <span id="active-count" class="pill">0</span>
       </button>
     </div>
 
     <div class="layout">
       <div class="overlay" id="overlay" hidden></div>
 
-      <aside class="sidebar" id="sidebar" aria-label="Filtreler">
+      <aside class="sidebar" id="sidebar" aria-label="Filtreler" data-i18n-aria="sidebar_aria">
         <div class="sidebar-head">
-          <h2>Filtreler</h2>
-          <button type="button" id="filter-close" class="icon-btn" aria-label="Filtreleri kapat">✕</button>
+          <h2 data-i18n="sidebar_title">Filtreler</h2>
+          <button type="button" id="filter-close" class="icon-btn" aria-label="Filtreleri kapat" data-i18n-aria="filter_close_aria">✕</button>
         </div>
 
         <div class="filter-scroll">
           <section class="filter-section">
-            <h3><span>1</span> Bölümün ve ihtiyaçların</h3>
-            <label for="department">Bölüm</label>
+            <h3><span>1</span> <em class="sec-title-text" data-i18n="sec1_title">Bölümün ve ihtiyaçların</em></h3>
+            <label for="department" data-i18n="dept_label">Bölüm</label>
             <select id="department">
-              <option value="">Bölüm seçilmedi (serbest filtre)</option>
+              <option value="" data-i18n="dept_none">Bölüm seçilmedi (serbest filtre)</option>
             </select>
             <p class="hint" id="department-note"></p>
 
-            <p class="sub-label">Kullandığın programlar <small>(isteğe bağlı, birden fazla seç)</small></p>
+            <p class="sub-label"><span data-i18n="programs_label">Kullandığın programlar</span> <small data-i18n="programs_small">(isteğe bağlı, birden fazla seç)</small></p>
             <div class="chip-list" id="program-list"></div>
 
             <div class="min-summary" id="min-summary">
-              <p class="hint">Bölüm seçtiğinde asgari şartlar burada görünür.</p>
+              <p class="hint" data-i18n="min_empty">Bölüm seçtiğinde asgari şartlar burada görünür.</p>
             </div>
           </section>
 
           <section class="filter-section">
-            <h3><span>2</span> Bütçe</h3>
+            <h3><span>2</span> <em class="sec-title-text" data-i18n="sec2_title">Bütçe</em></h3>
             <div class="chip-list" id="price-presets"></div>
             <div class="price-head">
-              <span>En az <strong id="price-min-label">—</strong></span>
-              <span>En fazla <strong id="price-max-label">—</strong></span>
+              <span><span data-i18n="price_min_text">En az</span> <strong id="price-min-label">—</strong></span>
+              <span><span data-i18n="price_max_text">En fazla</span> <strong id="price-max-label">—</strong></span>
             </div>
             <div class="range-dual">
               <div class="range-track"></div>
               <div class="range-fill" id="range-fill"></div>
-              <input type="range" id="price-min" aria-label="En az fiyat" min="20000" max="300000" step="5000" value="20000">
-              <input type="range" id="price-max" aria-label="En fazla fiyat" min="20000" max="300000" step="5000" value="300000">
+              <input type="range" id="price-min" aria-label="En az fiyat" data-i18n-aria="price_min_aria" min="20000" max="300000" step="5000" value="20000">
+              <input type="range" id="price-max" aria-label="En fazla fiyat" data-i18n-aria="price_max_aria" min="20000" max="300000" step="5000" value="300000">
             </div>
           </section>
 
           <section class="filter-section">
-            <h3><span>3</span> Laptop özellikleri</h3>
+            <h3><span>3</span> <em class="sec-title-text" data-i18n="sec3_title">Laptop özellikleri</em></h3>
 
-            <p class="sub-label">Marka</p>
+            <p class="sub-label" data-i18n="brand_label">Marka</p>
             <div class="check-list" id="brand-filters"></div>
 
-            <p class="sub-label">İşlemci ailesi <small>(çoklu seçim)</small></p>
+            <p class="sub-label"><span data-i18n="cpu_family_label">İşlemci ailesi</span> <small data-i18n="cpu_family_small">(çoklu seçim)</small></p>
             <div class="chip-list" id="cpu-family-list"></div>
 
             <details class="filter-details">
-              <summary>İşlemci modeli <span class="summary-count" id="cpu-model-count"></span></summary>
-              <input type="search" id="cpu-model-search" class="mini-search" placeholder="Ara: 13420, Ultra 7, 7735…" aria-label="İşlemci modeli ara">
+              <summary><span data-i18n="cpu_model_summary">İşlemci modeli</span> <span class="summary-count" id="cpu-model-count"></span></summary>
+              <input type="search" id="cpu-model-search" class="mini-search" placeholder="Ara: 13420, Ultra 7, 7735…" data-i18n-placeholder="cpu_model_placeholder" aria-label="İşlemci modeli ara" data-i18n-aria="cpu_model_aria">
               <div class="check-list scroll-list" id="cpu-model-list"></div>
             </details>
 
-            <p class="sub-label">Ekran kartı tipi</p>
+            <p class="sub-label" data-i18n="gpu_type_label">Ekran kartı tipi</p>
             <select id="gpu-type">
-              <option value="any">Farketmez</option>
-              <option value="integrated">Dahili (yeterli)</option>
-              <option value="dedicated">Harici GPU</option>
+              <option value="any" data-i18n="gpu_any">Farketmez</option>
+              <option value="integrated" data-i18n="gpu_integrated">Dahili (yeterli)</option>
+              <option value="dedicated" data-i18n="gpu_dedicated">Harici GPU</option>
             </select>
 
             <details class="filter-details">
-              <summary>GPU modeli <span class="summary-count" id="gpu-model-count"></span></summary>
-              <input type="search" id="gpu-model-search" class="mini-search" placeholder="Ara: RTX 5060, Arc, 680M…" aria-label="GPU modeli ara">
+              <summary><span data-i18n="gpu_model_summary">GPU modeli</span> <span class="summary-count" id="gpu-model-count"></span></summary>
+              <input type="search" id="gpu-model-search" class="mini-search" placeholder="Ara: RTX 5060, Arc, 680M…" data-i18n-placeholder="gpu_model_placeholder" aria-label="GPU modeli ara" data-i18n-aria="gpu_model_aria">
               <div class="check-list scroll-list" id="gpu-model-list"></div>
             </details>
 
-            <p class="sub-label">Ekran paneli</p>
+            <p class="sub-label" data-i18n="panel_label">Ekran paneli</p>
             <select id="panel-filter">
-              <option value="any">Farketmez</option>
+              <option value="any" data-i18n="panel_any">Farketmez</option>
               <option value="IPS">IPS</option>
               <option value="OLED">OLED</option>
               <option value="MiniLED">MiniLED</option>
             </select>
 
-            <p class="sub-label">Sayısal aralıklar</p>
+            <p class="sub-label" data-i18n="sliders_label">Sayısal aralıklar</p>
             <div id="slider-filters"></div>
           </section>
         </div>
 
         <div class="sidebar-foot">
-          <button type="button" id="reset-filters" class="btn btn-ghost">Sıfırla</button>
-          <button type="button" id="apply-filters" class="btn btn-primary apply-mobile">Sonuçları göster</button>
+          <button type="button" id="reset-filters" class="btn btn-ghost" data-i18n="reset_btn">Sıfırla</button>
+          <button type="button" id="apply-filters" class="btn btn-primary apply-mobile" data-i18n="apply_btn">Sonuçları göster</button>
         </div>
       </aside>
 
-      <section class="results" aria-label="Laptop sonuçları">
+      <section class="results" aria-label="Laptop sonuçları" data-i18n-aria="results_aria">
         <div class="results-head">
           <div>
-            <h2>Sana uygun laptoplar</h2>
-            <p class="result-summary" id="result-summary" aria-live="polite">Yükleniyor…</p>
+            <h2 data-i18n="results_title">Sana uygun laptoplar</h2>
+            <p class="result-summary" id="result-summary" aria-live="polite" data-i18n="loading">Yükleniyor…</p>
           </div>
           <div class="sort-box">
-            <label for="sort">Sırala</label>
+            <label for="sort" data-i18n="sort_label">Sırala</label>
             <select id="sort">
-              <option value="score">Yeterlilik skoru</option>
-              <option value="value">Fiyat / performans</option>
-              <option value="price-asc">En düşük fiyat</option>
-              <option value="price-desc">En yüksek fiyat</option>
+              <option value="score" data-i18n="sort_score">Yeterlilik skoru</option>
+              <option value="value" data-i18n="sort_value">Fiyat / performans</option>
+              <option value="price-asc" data-i18n="sort_price_asc">En düşük fiyat</option>
+              <option value="price-desc" data-i18n="sort_price_desc">En yüksek fiyat</option>
             </select>
           </div>
         </div>
 
         <label class="switch-row">
           <input type="checkbox" id="show-near" checked>
-          <span>Yakın kaçanları da göster <small>(sadece 1 şartı eksik olanlar)</small></span>
+          <span><span data-i18n="show_near_text">Yakın kaçanları da göster</span> <small data-i18n="show_near_small">(sadece 1 şartı eksik olanlar)</small></span>
         </label>
 
         <div class="cards" id="sonuc-listesi"></div>
 
         <div class="empty" id="empty-state" hidden>
           <div class="empty-icon" aria-hidden="true">🔍</div>
-          <h3>Bu filtrelerle laptop bulunamadı</h3>
-          <p>Bütçe aralığını genişletmeyi veya RAM / GPU / ağırlık şartını biraz gevşetmeyi dene.</p>
-          <button type="button" id="empty-reset" class="btn btn-primary">Filtreleri sıfırla</button>
+          <h3 data-i18n="empty_title">Bu filtrelerle laptop bulunamadı</h3>
+          <p data-i18n="empty_desc">Bütçe aralığını genişletmeyi veya RAM / GPU / ağırlık şartını biraz gevşetmeyi dene.</p>
+          <button type="button" id="empty-reset" class="btn btn-primary" data-i18n="empty_reset">Filtreleri sıfırla</button>
         </div>
       </section>
     </div>
   </main>
 
-  <div class="compare-bar" id="compare-bar" role="region" aria-label="Karşılaştırma seçimi" hidden>
+  <div class="compare-bar" id="compare-bar" role="region" aria-label="Karşılaştırma seçimi" data-i18n-aria="compare_bar_aria" hidden>
     <div class="wrap compare-bar-inner">
       <span class="compare-count" id="compare-count">0 / 2</span>
       <div class="compare-names" id="compare-names"></div>
-      <button type="button" id="compare-clear" class="btn btn-ghost">Temizle</button>
-      <button type="button" id="compare-open" class="btn btn-primary" disabled>Karşılaştır</button>
+      <button type="button" id="compare-clear" class="btn btn-ghost" data-i18n="compare_clear">Temizle</button>
+      <button type="button" id="compare-open" class="btn btn-primary" disabled data-i18n="compare_open">Karşılaştır</button>
     </div>
   </div>
 
   <div class="cmp-backdrop" id="cmp-backdrop" hidden></div>
-  <div class="cmp-modal" id="cmp-modal" role="dialog" aria-modal="true" aria-label="Laptop karşılaştırma" hidden>
+  <div class="cmp-modal" id="cmp-modal" role="dialog" aria-modal="true" aria-labelledby="cmp-title" aria-label="Laptop karşılaştırma" data-i18n-aria="compare_modal_aria" hidden>
     <div class="cmp-head">
-      <h2>Karşılaştırma</h2>
-      <button type="button" id="cmp-close" class="icon-btn" aria-label="Kapat">✕</button>
+      <h2 id="cmp-title" data-i18n="compare_title">Karşılaştırma</h2>
+      <button type="button" id="cmp-close" class="icon-btn cmp-close-btn" aria-label="Kapat" data-i18n-aria="compare_close_aria">✕</button>
     </div>
     <p class="cmp-hint" id="cmp-hint"></p>
     <div class="cmp-table-wrap" id="cmp-table"></div>
@@ -210,16 +222,16 @@
 
   <footer class="site-footer">
     <div class="wrap footer-inner">
-      <p>
+      <p data-i18n-html="footer_disclaimer">
         Veriler <a href="https://www.epey.com" target="_blank" rel="noopener noreferrer">epey.com</a>
         ve <a href="https://www.akakce.com" target="_blank" rel="noopener noreferrer">akakce.com</a>'dan alındı.
         Fiyatlar <strong id="footer-date">—</strong> itibarıyla en düşük tekliflerdir; satın almadan önce mağazadan kontrol et.
         Bu site eğitim amaçlı bir prototiptir, ticari kazanç amaçlı değildir ve söz konusu sitelerle resmî bir ilişkisi yoktur.
       </p>
       <div class="footer-actions">
-        <button type="button" id="theme-toggle" class="theme-btn" aria-pressed="false">🌙 Koyu tema</button>
-        <a href="gizlilik.html">Gizlilik ve Aydınlatma Metni</a>
-        <a class="footer-icon" href="https://github.com/agucompselect/agucompselect.github.io" target="_blank" rel="noopener noreferrer" aria-label="GitHub deposu" title="GitHub deposu">
+        <button type="button" id="theme-toggle" class="theme-btn theme-toggle-full" aria-pressed="false">🌙 Koyu tema</button>
+        <a href="gizlilik.html" data-i18n="footer_privacy">Gizlilik ve Aydınlatma Metni</a>
+        <a class="footer-icon" href="https://github.com/agucompselect/agucompselect.github.io" target="_blank" rel="noopener noreferrer" aria-label="GitHub deposu" data-i18n-aria="github_aria" title="GitHub deposu" data-i18n-title="github_aria">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.012 8.012 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
         </a>
       </div>
