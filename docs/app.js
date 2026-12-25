@@ -109,6 +109,8 @@
   })();
 
   const PAGE_SIZE = 24;
+  const MODE_KEY = "laptop-rehberi-mode";
+  const ASKIDA_KEY = "laptop-rehberi-askida-flags";
 
   /* ------------------- Durum ------------------- */
   const state = {
@@ -116,6 +118,10 @@
     images: {},
     compare: [],
     page: 1,
+    viewMode: "normal",   // "normal" | "student" | "donor"
+    askidaFlags: {},      // laptop.id -> { code, email, note, deptId, createdAt, contacted }
+    demoFlags: {},        // demo seeded requests keyed by laptop.id
+    askidaTargetLaptop: null,
     deptId: "",
     programs: new Set(),
     priceLo: 20000,
@@ -656,8 +662,175 @@
     return box;
   }
 
+  function loadAskidaState() {
+    try {
+      const m = localStorage.getItem(MODE_KEY);
+      if (m === "normal" || m === "student" || m === "donor") state.viewMode = m;
+    } catch (e) {}
+    try {
+      const raw = localStorage.getItem(ASKIDA_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      if (parsed && typeof parsed === "object") state.askidaFlags = parsed;
+    } catch (e) { state.askidaFlags = {}; }
+  }
+
+  function saveAskidaFlags() {
+    try { localStorage.setItem(ASKIDA_KEY, JSON.stringify(state.askidaFlags)); } catch (e) {}
+  }
+
+  function setViewMode(mode) {
+    if (mode !== "normal" && mode !== "student" && mode !== "donor") return;
+    state.viewMode = mode;
+    try { localStorage.setItem(MODE_KEY, mode); } catch (e) {}
+    state.page = 1;
+    updateModeUI();
+    render();
+  }
+
+  function maskEmail(email) {
+    const s = String(email || "").trim();
+    const at = s.indexOf("@");
+    if (at <= 0) return "***";
+    const local = s.slice(0, at);
+    const domain = s.slice(at + 1);
+    const visible = local.length <= 2 ? local.charAt(0) : local.slice(0, 2);
+    return visible + "***@" + domain;
+  }
+
+  function buildDemoFlags() {
+    state.demoFlags = {};
+    if (!state.catalog.length) return;
+    const sortedByPrice = state.catalog.slice().sort(function (a, b) {
+      return num(a.price_try, 999999) - num(b.price_try, 999999);
+    });
+    const pickOffice = sortedByPrice.find(function (l) { return num(l.ram_gb) >= 16 && num(l.price_try) > 0; });
+    const pickCad = state.catalog.find(function (l) {
+      return l.gpu && l.gpu.type === "harici" && num(l.gpu.vram_gb) >= 6 && l !== pickOffice;
+    });
+    const pickCs = state.catalog.find(function (l) {
+      return num(l.ram_gb) >= 16 && (!l.gpu || l.gpu.type !== "harici") && num(l.weight_kg, 9) <= 1.8 && l !== pickOffice && l !== pickCad;
+    });
+    const seeds = [
+      { laptop: pickOffice, code: "ASK-DEMO-01", email: "ogrenci.demo1@agu.edu.tr", deptId: "ofis", noteKey: "askida_demo_note_1" },
+      { laptop: pickCad, code: "ASK-DEMO-02", email: "ogrenci.demo2@agu.edu.tr", deptId: "muhendislik", noteKey: "askida_demo_note_2" },
+      { laptop: pickCs, code: "ASK-DEMO-03", email: "ogrenci.demo3@agu.edu.tr", deptId: "bilgisayar", noteKey: "askida_demo_note_3" }
+    ];
+    seeds.forEach(function (seed) {
+      if (!seed.laptop || !seed.laptop.id) return;
+      state.demoFlags[seed.laptop.id] = {
+        code: seed.code,
+        email: seed.email,
+        deptId: seed.deptId,
+        noteKey: seed.noteKey,
+        isDemo: true,
+        contacted: false
+      };
+    });
+  }
+
+  function getFlagEntry(laptopId) {
+    return state.askidaFlags[laptopId] || state.demoFlags[laptopId] || null;
+  }
+
+  function getAllFlaggedIds() {
+    const ids = new Set(Object.keys(state.demoFlags));
+    Object.keys(state.askidaFlags).forEach(function (id) { ids.add(id); });
+    return ids;
+  }
+
+  function getDeptLabelById(id) {
+    const dept = DEPTS.find(function (d) { return d.id === id; });
+    if (!dept) return t("askida_no_dept");
+    return window.I18N ? window.I18N.deptName(dept) : dept.name;
+  }
+
+  function updateModeUI() {
+    if (!dom.modeBtns) return;
+    dom.modeBtns.forEach(function (btn) {
+      const active = btn.dataset.mode === state.viewMode;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", String(active));
+    });
+    const studentCount = Object.keys(state.askidaFlags).length;
+    if (dom.studentFlagCount) {
+      dom.studentFlagCount.textContent = String(studentCount);
+      dom.studentFlagCount.hidden = studentCount === 0;
+    }
+    if (dom.donorFlagCount) {
+      dom.donorFlagCount.textContent = String(getAllFlaggedIds().size);
+    }
+    if (dom.askidaBanner) {
+      if (state.viewMode === "normal") {
+        dom.askidaBanner.hidden = true;
+      } else {
+        dom.askidaBanner.hidden = false;
+        dom.askidaBanner.classList.toggle("donor", state.viewMode === "donor");
+        dom.askidaBannerTitle.textContent = t(state.viewMode === "donor" ? "askida_donor_title" : "askida_student_title");
+        dom.askidaBannerDesc.textContent = t(state.viewMode === "donor" ? "askida_donor_desc" : "askida_student_desc");
+      }
+    }
+  }
+
+  function openAskidaRequestModal(laptop) {
+    state.askidaTargetLaptop = laptop;
+    const existing = state.askidaFlags[laptop.id] || null;
+    dom.askidaReqLaptop.textContent = formatLaptopTitle(laptop, false);
+    dom.askidaReqEmail.value = existing ? existing.email : "";
+    dom.askidaReqNote.value = existing ? (existing.note || "") : "";
+    dom.askidaReqError.hidden = true;
+    dom.askidaReqRemove.hidden = !existing;
+    dom.askidaReqBackdrop.hidden = false;
+    dom.askidaReqModal.hidden = false;
+    document.body.classList.add("modal-open");
+    dom.askidaReqEmail.focus();
+  }
+
+  function closeAskidaRequestModal() {
+    dom.askidaReqBackdrop.hidden = true;
+    dom.askidaReqModal.hidden = true;
+    document.body.classList.remove("modal-open");
+    state.askidaTargetLaptop = null;
+  }
+
+  function openAskidaContactModal(laptop) {
+    const entry = getFlagEntry(laptop.id);
+    if (!entry) return;
+    state.askidaTargetLaptop = laptop;
+    dom.askidaContactLaptop.textContent = formatLaptopTitle(laptop, false);
+    dom.askidaContactBox.textContent = "";
+    const noteText = entry.noteKey ? t(entry.noteKey) : (entry.note || t("askida_contact_note_empty"));
+    const rows = [
+      [t("askida_contact_code"), entry.code + (entry.isDemo ? " (" + t("askida_demo_badge") + ")" : "")],
+      [t("askida_contact_dept"), getDeptLabelById(entry.deptId)],
+      [t("askida_contact_note"), noteText],
+      [t("askida_contact_email"), entry.email]
+    ];
+    rows.forEach(function (r) {
+      const row = el("div", "contact-row");
+      row.appendChild(el("span", null, r[0]));
+      row.appendChild(el("strong", null, r[1]));
+      dom.askidaContactBox.appendChild(row);
+    });
+    const subject = encodeURIComponent("[AGÜ Askıda Laptop] " + entry.code + " — " + formatLaptopTitle(laptop, true));
+    dom.askidaMailto.href = "mailto:" + entry.email + "?subject=" + subject;
+    dom.askidaContactToggle.textContent = entry.contacted ? t("askida_unmark_contacted") : t("askida_mark_contacted");
+    dom.askidaContactBackdrop.hidden = false;
+    dom.askidaContactModal.hidden = false;
+    document.body.classList.add("modal-open");
+    dom.askidaContactClose.focus();
+  }
+
+  function closeAskidaContactModal() {
+    dom.askidaContactBackdrop.hidden = true;
+    dom.askidaContactModal.hidden = true;
+    document.body.classList.remove("modal-open");
+    state.askidaTargetLaptop = null;
+  }
+
   function buildCard(l, result, score) {
     const card = el("article", "card" + (result.near ? " near" : ""));
+    const flagEntry = getFlagEntry(l.id);
+    const userFlagged = Boolean(state.askidaFlags[l.id]);
 
     // Sol: ürün görseli + model adı ve rozetler
     const main = el("div", "card-main");
@@ -666,6 +839,15 @@
     const badges = el("div", "badge-row");
     badges.appendChild(el("span", "badge brand", l.brand || "—"));
     badges.appendChild(el("span", "badge source", l.source === "epey" ? "epey" : "akakçe"));
+    if (userFlagged || (state.viewMode === "donor" && flagEntry)) {
+      badges.appendChild(el("span", "badge askida", t("askida_flag_badge")));
+    }
+    if (state.viewMode === "donor" && flagEntry && flagEntry.isDemo) {
+      badges.appendChild(el("span", "badge", t("askida_demo_badge")));
+    }
+    if (state.viewMode === "donor" && flagEntry && flagEntry.contacted) {
+      badges.appendChild(el("span", "badge askida-ok", t("askida_contacted_badge")));
+    }
     (l.tags || []).slice(0, 2).forEach(function (tg) {
       const lbl = tagLabel(tg);
       if (lbl) badges.appendChild(el("span", "badge", lbl));
@@ -677,6 +859,16 @@
     info.appendChild(h);
 
     if (result.near) info.appendChild(el("div", "near-note", t("near_missing") + result.reasons.join(", ")));
+
+    if (state.viewMode === "donor" && flagEntry) {
+      const meta = el("div", "askida-meta");
+      meta.appendChild(el("strong", null, flagEntry.code + " · " + getDeptLabelById(flagEntry.deptId)));
+      meta.appendChild(el("div", null, t("askida_contact_email") + ": " + maskEmail(flagEntry.email)));
+      const noteText = flagEntry.noteKey ? t(flagEntry.noteKey) : flagEntry.note;
+      if (noteText) meta.appendChild(el("p", "askida-note-text", noteText));
+      info.appendChild(meta);
+    }
+
     main.appendChild(info);
     card.appendChild(main);
 
@@ -739,6 +931,24 @@
     compare.setAttribute("aria-pressed", String(inCompare));
     compare.addEventListener("click", function () { toggleCompare(l); });
     side.appendChild(compare);
+
+    if (state.viewMode === "student") {
+      const flagged = Boolean(state.askidaFlags[l.id]);
+      const flagBtn = el("button", "askida-btn", flagged ? t("askida_flag_added") : "🚩 " + t("askida_flag_add"));
+      flagBtn.type = "button";
+      flagBtn.setAttribute("aria-pressed", String(flagged));
+      flagBtn.addEventListener("click", function () { openAskidaRequestModal(l); });
+      side.appendChild(flagBtn);
+    } else if (state.viewMode === "donor") {
+      const entry = getFlagEntry(l.id);
+      if (entry) {
+        const contactBtn = el("button", "askida-btn donor-cta", entry.contacted ? t("askida_contacted_btn") : t("askida_contact_btn"));
+        contactBtn.type = "button";
+        contactBtn.addEventListener("click", function () { openAskidaContactModal(l); });
+        side.appendChild(contactBtn);
+      }
+    }
+
     card.appendChild(side);
     card.appendChild(details);
     return card;
@@ -935,7 +1145,16 @@
 
     const scored = [];
     let exact = 0, near = 0;
+    const isDonor = state.viewMode === "donor";
+    const flaggedIds = isDonor ? getAllFlaggedIds() : null;
     state.catalog.forEach(function (l) {
+      if (isDonor) {
+        if (!flaggedIds.has(l.id)) return;
+        const score = scoreFor(l, eff);
+        exact++;
+        scored.push({ laptop: l, result: { ok: true, near: false, reasons: [] }, score: score, value: score / Math.max(num(l.price_try, 1), 1) * 100000 });
+        return;
+      }
       const res = evaluate(l, eff);
       if (!res.ok && !res.near) return;
       if (res.ok) exact++; else near++;
@@ -974,8 +1193,13 @@
       : t("summary_none");
     dom.empty.hidden = total !== 0;
     dom.cards.hidden = total === 0;
+    if (dom.emptyTitle && dom.emptyDesc) {
+      dom.emptyTitle.textContent = t(state.viewMode === "donor" ? "askida_donor_empty_title" : "empty_title");
+      dom.emptyDesc.textContent = t(state.viewMode === "donor" ? "askida_donor_empty_desc" : "empty_desc");
+    }
     updateActiveCount();
     updateCompareBar();
+    updateModeUI();
   }
 
   function updateActiveCount() {
@@ -1094,8 +1318,81 @@
     dom.compareOpen.addEventListener("click", openCompare);
     dom.cmpClose.addEventListener("click", closeCompare);
     dom.cmpBackdrop.addEventListener("click", closeCompare);
+
+    dom.modeBtns.forEach(function (btn) {
+      btn.addEventListener("click", function () { setViewMode(btn.dataset.mode); });
+    });
+
+    dom.askidaReqClose.addEventListener("click", closeAskidaRequestModal);
+    dom.askidaReqCancel.addEventListener("click", closeAskidaRequestModal);
+    dom.askidaReqBackdrop.addEventListener("click", closeAskidaRequestModal);
+    dom.askidaReqForm.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      if (!state.askidaTargetLaptop) return;
+      const email = dom.askidaReqEmail.value.trim();
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        dom.askidaReqError.textContent = t("askida_req_invalid_email");
+        dom.askidaReqError.hidden = false;
+        dom.askidaReqEmail.focus();
+        return;
+      }
+      dom.askidaReqError.hidden = true;
+      const id = state.askidaTargetLaptop.id;
+      const prev = state.askidaFlags[id];
+      const nextNum = Object.keys(state.askidaFlags).length + 1;
+      state.askidaFlags[id] = {
+        code: (prev && prev.code) || ("ASK-" + String(nextNum).padStart(3, "0")),
+        email: email,
+        note: dom.askidaReqNote.value.trim(),
+        deptId: state.deptId || (prev && prev.deptId) || "",
+        createdAt: (prev && prev.createdAt) || Date.now(),
+        contacted: Boolean(prev && prev.contacted)
+      };
+      saveAskidaFlags();
+      closeAskidaRequestModal();
+      updateModeUI();
+      render();
+      toast(t("askida_toast_saved"));
+    });
+    dom.askidaReqRemove.addEventListener("click", function () {
+      if (!state.askidaTargetLaptop) return;
+      delete state.askidaFlags[state.askidaTargetLaptop.id];
+      saveAskidaFlags();
+      closeAskidaRequestModal();
+      updateModeUI();
+      render();
+      toast(t("askida_toast_removed"));
+    });
+
+    dom.askidaContactClose.addEventListener("click", closeAskidaContactModal);
+    dom.askidaContactBackdrop.addEventListener("click", closeAskidaContactModal);
+    dom.askidaCopyEmail.addEventListener("click", function () {
+      if (!state.askidaTargetLaptop) return;
+      const entry = getFlagEntry(state.askidaTargetLaptop.id);
+      if (!entry) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(entry.email).then(function () {
+          toast(t("askida_copied_toast"));
+        }).catch(function () {});
+      }
+    });
+    dom.askidaContactToggle.addEventListener("click", function () {
+      if (!state.askidaTargetLaptop) return;
+      const entry = getFlagEntry(state.askidaTargetLaptop.id);
+      if (!entry) return;
+      entry.contacted = !entry.contacted;
+      if (state.askidaFlags[state.askidaTargetLaptop.id]) saveAskidaFlags();
+      dom.askidaContactToggle.textContent = entry.contacted ? t("askida_unmark_contacted") : t("askida_mark_contacted");
+      render();
+    });
+
     document.addEventListener("keydown", function (ev) {
-      if (ev.key === "Escape") { closeCompare(); closeDrawer(); }
+      if (ev.key === "Escape") {
+        closeCompare();
+        closeAskidaRequestModal();
+        closeAskidaContactModal();
+        closeDrawer();
+      }
     });
   }
 
@@ -1167,6 +1464,32 @@
     dom.cmpClose = $("#cmp-close");
     dom.cmpHint = $("#cmp-hint");
     dom.cmpTable = $("#cmp-table");
+    dom.emptyTitle = $("#empty-state h3");
+    dom.emptyDesc = $("#empty-state p");
+    dom.modeBtns = Array.from(document.querySelectorAll(".mode-btn"));
+    dom.studentFlagCount = $("#student-flag-count");
+    dom.donorFlagCount = $("#donor-flag-count");
+    dom.askidaBanner = $("#askida-banner");
+    dom.askidaBannerTitle = $("#askida-banner-title");
+    dom.askidaBannerDesc = $("#askida-banner-desc");
+    dom.askidaReqBackdrop = $("#askida-req-backdrop");
+    dom.askidaReqModal = $("#askida-req-modal");
+    dom.askidaReqClose = $("#askida-req-close");
+    dom.askidaReqCancel = $("#askida-req-cancel");
+    dom.askidaReqRemove = $("#askida-req-remove");
+    dom.askidaReqForm = $("#askida-req-form");
+    dom.askidaReqLaptop = $("#askida-req-laptop");
+    dom.askidaReqEmail = $("#askida-req-email");
+    dom.askidaReqNote = $("#askida-req-note");
+    dom.askidaReqError = $("#askida-req-error");
+    dom.askidaContactBackdrop = $("#askida-contact-backdrop");
+    dom.askidaContactModal = $("#askida-contact-modal");
+    dom.askidaContactClose = $("#askida-contact-close");
+    dom.askidaContactLaptop = $("#askida-contact-laptop");
+    dom.askidaContactBox = $("#askida-contact-box");
+    dom.askidaContactToggle = $("#askida-contact-toggle");
+    dom.askidaCopyEmail = $("#askida-copy-email");
+    dom.askidaMailto = $("#askida-mailto");
 
     const dateText = CFG.dataDate || "—";
     $("#footer-date").textContent = dateText;
@@ -1190,6 +1513,8 @@
     } catch (e) { state.images = {}; }
 
     $("#hero-count").textContent = fmtInt(state.catalog.length);
+    loadAskidaState();
+    buildDemoFlags();
     setupPriceBounds();
     buildDepartments();
     buildBrands();
@@ -1197,6 +1522,7 @@
     buildModelLists();
     buildSliders();
     bind();
+    updateModeUI();
     document.addEventListener("langchange", function () {
       $("#hero-count").textContent = fmtInt(state.catalog.length);
       buildDepartments(true);
@@ -1204,6 +1530,7 @@
       refreshSliderLocale();
       if (dom.cpuModelCount) dom.cpuModelCount.textContent = dom.cpuModelList.children.length + " " + t("options_count");
       if (dom.gpuModelCount) dom.gpuModelCount.textContent = dom.gpuModelList.children.length + " " + t("options_count");
+      updateModeUI();
       render();
       if (!dom.cmpModal.hidden) buildCompareTable();
     });
