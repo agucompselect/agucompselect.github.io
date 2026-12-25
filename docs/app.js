@@ -839,6 +839,9 @@
     const badges = el("div", "badge-row");
     badges.appendChild(el("span", "badge brand", l.brand || "—"));
     badges.appendChild(el("span", "badge source", l.source === "epey" ? "epey" : "akakçe"));
+    if (l.offer_count && l.offer_count > 0) {
+      badges.appendChild(el("span", "badge askida-ok", l.offer_count + " " + t(l.offer_count === 1 ? "seller_singular" : "seller_plural")));
+    }
     if (userFlagged || (state.viewMode === "donor" && flagEntry)) {
       badges.appendChild(el("span", "badge askida", t("askida_flag_badge")));
     }

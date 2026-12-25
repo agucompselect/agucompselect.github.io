@@ -115,6 +115,9 @@
       page_num_aria: "Sayfa ",
       page_range_sep: " / ",
       summary_laptop: "laptop",
+      seller_singular: "satıcı",
+      seller_plural: "satıcı",
+      stock_checked_label: "Stokta",
       // Askida Laptop (mode switcher + student + donor)
       mode_aria: "Görünüm modu",
       mode_normal: "Normal Bakış",
@@ -382,6 +385,9 @@
       page_num_aria: "Page ",
       page_range_sep: " of ",
       summary_laptop: "laptops",
+      seller_singular: "seller",
+      seller_plural: "sellers",
+      stock_checked_label: "In stock",
       // Askida Laptop (mode switcher + student + donor)
       mode_aria: "View mode",
       mode_normal: "Normal View",

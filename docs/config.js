@@ -22,7 +22,7 @@
 window.SITE_CONFIG = {
   dataUrl: "data/catalog.json",
   imagesUrl: "data/images.json",   // ürün görselleri (yoksa kartlarda harf gösterilir)
-  dataDate: "13 Kasım 2026 (oyun kategorisi: 11 Aralık 2026)",
+  dataDate: "25 Aralık 2026",
 
   analytics: {
     mode: "off",
